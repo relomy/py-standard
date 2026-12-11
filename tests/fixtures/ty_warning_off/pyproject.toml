@@ -1,0 +1,8 @@
+[tool.ruff]
+extend = ".py-standard/ruff-base.toml"
+
+[tool.ty.terminal]
+error-on-warning = false
+
+[tool.ty.src]
+exclude = []

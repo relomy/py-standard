@@ -1,0 +1,4 @@
+extend = "../../.py-standard/ruff-base.toml"
+
+[lint]
+select = ["E"]

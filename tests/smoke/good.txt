@@ -1,0 +1,10 @@
+import json
+import sys
+
+
+def double(values: list[int]) -> list[int]:
+    return [v * 2 for v in values]
+
+
+if __name__ == "__main__":
+    sys.stdout.write(json.dumps(double([1, 2])))

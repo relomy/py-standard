@@ -1,0 +1,2 @@
+[tool.ruff]
+extend = ".py-standard/ruff-base.toml"

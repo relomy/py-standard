@@ -1,0 +1,5 @@
+[tool.ruff]
+extend = ".py-standard/ruff-base.toml"
+
+[tool.ruff.lint]
+select = ["E", "F"]
