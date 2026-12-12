@@ -1,7 +1,9 @@
-"""Each Ruff config must list the base rules itself and not switch them off.
+"""Each Ruff config adds the base rules to Ruff's defaults and does not switch them off.
 
-The base lives in package data. A consumer copies the codes into its own ``select``
-so a reader of the config sees what is enforced; this check verifies they are there.
+The base lives in package data. A consumer copies the codes into its own
+``extend-select`` so a reader of the config sees what is enforced on top of Ruff's
+default rules; this check verifies they are there. ``select`` is banned because it
+replaces Ruff's defaults.
 """
 
 import os
@@ -12,7 +14,6 @@ from py_standard.config import RUFF_TOML_NAMES, Consumer, ruff_base
 SKIPPED_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__"}
 # Base codes whose family holds one rule: ignoring that rule switches the family off.
 SOLE_RULES = {"C901": "C90"}
-RUFF_DEFAULTS = ("E4", "E7", "E9", "F")  # what Ruff selects when nothing is set
 
 
 def _root_ruff_table(consumer: Consumer) -> dict:
@@ -70,20 +71,24 @@ def _joined(codes: list[str]) -> str:
 
 
 def _select_messages(table: dict, base: list[str]) -> list[str]:
-    selected = _setting(table, "select")
-    if selected is None:
-        if "extend" in table:
-            return []
-        gap = [code for code in base if code not in RUFF_DEFAULTS]
-        return [
-            "sets neither `select` nor `extend`, so Ruff defaults apply, which lack "
-            f"{_joined(gap)}; list the base rules in lint.select"
-        ]
-    name, value = selected
+    messages: list[str] = []
+    banned = _setting(table, "select")
+    if banned is not None:
+        messages.append(f"{banned[0]} replaces Ruff's default rules; use extend-select")
+    if "extend" in table:
+        return messages  # inherits; the parent is checked on its own
+    extended = _setting(table, "extend-select")
+    if extended is None:
+        messages.append(
+            "sets neither `extend` nor `extend-select`; "
+            "list the base rules in lint.extend-select"
+        )
+        return messages
+    name, value = extended
     missing = [code for code in base if code not in value]
-    if not missing:
-        return []
-    return [f"{name} is missing base rules {_joined(missing)}; add them"]
+    if missing:
+        messages.append(f"{name} is missing base rules {_joined(missing)}; add them")
+    return messages
 
 
 def _switched_off(entry: str, base: list[str]) -> list[str]:
@@ -109,6 +114,11 @@ def _ignore_messages(table: dict, base: list[str]) -> list[str]:
                 messages.append(
                     f'{name} "{entry}" switches off base rules {_joined(hit)}; remove it'
                 )
+            elif not any(ch.isdigit() for ch in entry):
+                messages.append(
+                    f'{name} "{entry}" has no rule number, so it switches off a whole '
+                    "family, including Ruff's default rules; name specific codes"
+                )
     return messages
 
 
@@ -122,7 +132,7 @@ def _complexity_messages(table: dict, cap: int) -> list[str]:
 
 def run(consumer: Consumer) -> list[str]:
     base = ruff_base()
-    codes, cap = base["select"], base["mccabe"]["max-complexity"]
+    codes, cap = base["extend-select"], base["mccabe"]["max-complexity"]
     messages: list[str] = []
     for path in _config_files(consumer):
         table = consumer.ruff_config(path)

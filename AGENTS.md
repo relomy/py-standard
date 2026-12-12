@@ -1,6 +1,6 @@
 # Repository Instructions
 
-py-standard is a shared Python lint and type-check standard: a Ruff base whose rules each consumer lists inline, canonical ty settings and a pinned toolchain, plus a `py-standard-check` command that verifies a consumer repo has not drifted from them.
+py-standard is a shared Python lint and type-check standard: a Ruff base (Ruff's default rules plus the base families, which each consumer lists inline in `extend-select`; `select` is banned), canonical ty settings and a pinned toolchain, plus a `py-standard-check` command that verifies a consumer repo has not drifted from them.
 
 Read `README.md` for usage and `docs/spec.md` for the design.
 

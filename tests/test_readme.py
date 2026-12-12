@@ -17,14 +17,16 @@ README = Path(__file__).parent.parent / "README.md"
 
 def _section(name: str) -> str:
     match = re.search(
-        rf"<!-- sync:{name} -->(.*?)<!-- /sync:{name} -->", README.read_text(), re.S
+        rf"<!-- sync:{name} -->(.*?)<!-- /sync:{name} -->",
+        README.read_text(),
+        re.DOTALL,
     )
     assert match, f"README has no sync:{name} section"
     return match.group(1)
 
 
 def _toml(name: str) -> dict:
-    block = re.search(r"```toml\n(.*?)```", _section(name), re.S)
+    block = re.search(r"```toml\n(.*?)```", _section(name), re.DOTALL)
     assert block, f"sync:{name} has no toml block"
     return tomllib.loads(block.group(1))
 
@@ -48,9 +50,12 @@ def test_rule_list_matches_bundled_base():
     assert _toml("rules") == _data("data/ruff-base.toml")
 
 
-def test_setup_snippet_selects_exactly_the_base_codes():
-    select = _toml("setup")["tool"]["ruff"]["lint"]["select"]
-    assert select == _data("data/ruff-base.toml")["lint"]["select"]
+def test_setup_snippet_extends_select_with_exactly_the_base_codes():
+    lint = _toml("setup")["tool"]["ruff"]["lint"]
+    assert "select" not in lint
+    assert (
+        lint["extend-select"] == _data("data/ruff-base.toml")["lint"]["extend-select"]
+    )
 
 
 def test_toolchain_matches_bundled_pins():

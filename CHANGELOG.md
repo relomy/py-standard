@@ -1,5 +1,29 @@
 # Changelog
 
+## v0.3.0
+
+**Breaking.** The standard is Ruff's default rules plus the base families in full.
+`select` replaces Ruff's defaults, so it is banned; the base moves to `extend-select`.
+
+- **Changed** the `ruff_rules` check:
+  - `lint.select` (or top-level `select`) fails; use `extend-select`;
+  - unless the config sets `extend`, `extend-select` must contain every base code;
+  - `lint.ignore` and `lint.extend-ignore` also fail on an entry with no digits (a
+    bare family such as `"PYI"` or `"S"`), which switches off Ruff's defaults
+    wholesale; specific codes such as `"B008"` and `"PLR0913"` stay allowed;
+  - `ALL`, prefixes of a base code and `"C901"` still fail; `max-complexity` is still at
+    most 10.
+- **Removed** the `RUFF_DEFAULTS` constant: Ruff 0.17.6's defaults are about 400
+  curated rules, not only E4, E7, E9 and F. "Ruff's defaults" means what the pinned Ruff
+  says; `ruff check --show-settings` lists them.
+- **Removed** the unused `vendored_base` and `select_ban` modules, which v0.2.0
+  shipped by mistake (nothing imported them).
+- `ruff-base.toml` is now `[lint] extend-select` plus `[lint.mccabe] max-complexity = 10`.
+- **Added** a test that the README snippet, under the pinned Ruff, enables every
+  default rule plus every rule of the base families.
+- **Migrating:** replace `select = [...]` with `extend-select = [...]` in every Ruff
+  config; expect new findings from Ruff's default rules.
+
 ## v0.2.0
 
 **Breaking.** The vendored Ruff base is removed; consumers list the rules inline.

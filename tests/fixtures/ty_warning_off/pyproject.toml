@@ -7,4 +7,4 @@ error-on-warning = false
 exclude = []
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "I", "C90", "UP", "B"]
+extend-select = ["E4", "E7", "E9", "F", "I", "C90", "UP", "B"]

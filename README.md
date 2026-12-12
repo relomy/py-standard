@@ -26,7 +26,7 @@ There is nothing to install in the consumer. CI runs the check from a pinned
 tag; upgrades are manual tag bumps.
 
 ```sh
-uvx --from git+https://github.com/relomy/py-standard@v0.2.0 py-standard-check
+uvx --from git+https://github.com/relomy/py-standard@v0.3.0 py-standard-check
 ```
 
 From a local checkout, run `uv run py-standard-check <dir>`. The command takes zero
@@ -36,38 +36,46 @@ below.
 
 ## Use
 
-List the base rules in your own Ruff config, so the config shows what is
-enforced. Nothing is copied into the repo and nothing is inherited.
+List the base families in your own Ruff config, so the config shows what is
+enforced on top of Ruff's own default rules. Nothing is copied into the repo and
+nothing is inherited.
 
 <!-- sync:setup -->
 
 ```toml
 [tool.ruff.lint]
-# py-standard base rules (checked by py-standard-check)
-select = ["E4", "E7", "E9", "F", "I", "C90", "UP", "B"]
+# py-standard: Ruff's default rules, plus these families in full
+extend-select = ["E4", "E7", "E9", "F", "I", "C90", "UP", "B"]
 ```
 
 <!-- /sync:setup -->
 
 The same table works as `[lint]` in `ruff.toml` or `.ruff.toml`. Add your own
-rules with `extend-select`; extra codes in `select` are fine too.
+rules to the same `extend-select` list. Do not use `select`: it replaces Ruff's
+default rules.
+
+"Ruff's defaults" are fixed by the pinned Ruff version (0.17.6 for this tag), not
+by this repo. `ruff check --show-settings` lists them under
+`linter.rules.enabled` when no `select` is set. A test runs the snippet above under
+the pinned Ruff and confirms it enables every default rule plus every rule of the
+base families.
 
 ### What the check verifies
 
 For every Ruff config in the repo (`pyproject.toml` with a `[tool.ruff]` table,
 `ruff.toml`, `.ruff.toml`, including nested ones):
 
-1. **Select.** If it sets `lint.select` (or top-level `select`), the list must
-   contain every base code, spelled out (`"E"` does not stand in for `"E4"`).
-   `extend-select` does not count.
-2. **No select.** Without `select`, the config must set `extend` so it inherits
-   one. With neither, Ruff falls back to its defaults, which lack I, C90, UP and
-   B, and the check fails.
+1. **No `select`.** `lint.select` (or top-level `select`) fails: it replaces
+   Ruff's default rules. Use `extend-select`.
+2. **Base families.** Unless the config sets `extend` (it then inherits and need
+   not list them), `extend-select` must contain every base code, spelled out
+   (`"E"` does not stand in for `"E4"`). Extra entries are fine.
 3. **Ignore.** `lint.ignore` and `lint.extend-ignore` (and the top-level forms)
-   must not switch off a whole base family: an entry equal to a base code or a
-   prefix of one (`"E"`, `"B"`, `"C"`, `"U"`, `"ALL"`) fails, as does `"C901"`,
-   the only rule in C90. Other specific rules (`"B008"`, `"E701"`) and per-file
-   ignores are fine.
+   must not switch off a base family: an entry equal to a base code or a prefix
+   of one (`"E"`, `"B"`, `"C"`, `"U"`, `"ALL"`) fails, as does `"C901"`, the only
+   rule in C90. An entry with no digits (a bare family such as `"PYI"` or `"S"`)
+   fails too, because it switches off Ruff's default rules in that family.
+   Specific rules (`"B008"`, `"PLR0913"`) and per-file ignores are fine.
 4. **Complexity.** `lint.mccabe.max-complexity`, if set, must be 10 or less.
 
 The check honours the root config's `exclude` and `extend-exclude`: a file or
@@ -102,13 +110,14 @@ Other keys are the consumer's own and are not flagged.
 
 ## Ruff base
 
-Exactly these rule families. Broader rules are per-repo extras.
+Ruff's default rules plus exactly these rule families, in full. Broader rules
+are per-repo extras.
 
 <!-- sync:rules -->
 
 ```toml
 [lint]
-select = [
+extend-select = [
     "E4",  # pycodestyle: import placement
     "E7",  # pycodestyle: statement style (E701, E711, E721, ...)
     "E9",  # pycodestyle: syntax and IO errors
@@ -172,7 +181,7 @@ version that differs, each with the fix `uv sync`. A local pass then predicts a
 CI pass.
 
 ```sh
-uvx --from git+https://github.com/relomy/py-standard@v0.2.0 py-standard-check --local
+uvx --from git+https://github.com/relomy/py-standard@v0.3.0 py-standard-check --local
 ```
 
 ## Adoption guidance
@@ -212,7 +221,7 @@ uv run py-standard-check . && uv run py-standard-check --local .
 ```
 
 The smoke test (`tests/test_ruff_base_smoke.py`) runs Ruff on good and bad
-samples in a consumer-shaped directory whose `select` lists the bundled codes. The rule list, ty settings and toolchain
+samples in a consumer-shaped directory whose `extend-select` lists the bundled codes. The rule list, ty settings and toolchain
 above sit between `sync` markers; `tests/test_readme.py` fails if they differ
 from the bundled data, so edit the data and then the README. There is no CI
 until the remote exists; a tag is cut only after the suite is green.

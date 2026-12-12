@@ -27,5 +27,6 @@ def test_uvx_from_checkout_runs_against_fixture(check, tmp_path):
         ["uvx", "--from", str(REPO), "py-standard-check", str(consumer)],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert proc.returncode == 0, proc.stdout + proc.stderr

@@ -1,5 +1,5 @@
 [lint]
-select = [
+extend-select = [
     "E4",  # pycodestyle: import placement
     "E7",  # pycodestyle: statement style (E701, E711, E721, ...)
     "E9",  # pycodestyle: syntax and IO errors

@@ -28,6 +28,7 @@ def run_check(*consumers: str | Path, args: tuple[str, ...] = ()) -> Result:
         [sys.executable, "-m", "py_standard.cli", *args, *dirs],
         capture_output=True,
         text=True,
+        check=False,
     )
     return Result(proc.returncode, proc.stdout + proc.stderr)
 

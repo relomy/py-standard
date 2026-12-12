@@ -3,6 +3,8 @@
 Status: final apart from the open decisions listed below.
 
 **v0.2.0 supersedes the vendoring model (2026-12-12, owner).** Consumers no longer vendor and `extend` the Ruff base. They list the base codes in their own `lint.select`, so the repo's config shows what is enforced, and the `ruff_rules` check verifies them: every base code is in `select`; with no `select` the config sets `extend`; `ignore` and `extend-ignore` never name a base code or a prefix of one; `lint.mccabe.max-complexity` is at most 10. `ruff-base.toml` stays in package data as the single source of the codes and the cap. The `vendored_base` and `select_ban` checks are gone. Where the text below describes vendoring, byte-for-byte comparison or the `select` ban, the v0.2.0 contract applies; see `README.md` and `CHANGELOG.md`. Sources: the decisions log (dated user decisions, which outrank this text), `findings.md` (measured counts), `~/Repo/ts-standard` and `~/Repo/complexity-ratchet` as prior art.
+**v0.3.0 builds on v0.2.0 (2026-12-12, owner).** The standard is Ruff's default rules (fixed by the pinned Ruff, 0.17.6; `ruff check --show-settings` lists them) plus the base families in full. `select` replaces Ruff's defaults, so a consumer lists the base in `extend-select` and `select` is banned. The v0.2.0 form (`select = [...]`) narrowed repos that relied on defaults. The `ruff_rules` contract: no `select`; unless the config sets `extend`, `extend-select` contains every base code; `ignore` and `extend-ignore` never name `ALL`, a prefix of a base code, `C901`, or an entry with no digits (a bare family such as `PYI` switches off defaults wholesale); `lint.mccabe.max-complexity` is at most 10. Where the text below says the base goes in `select`, v0.3.0 means `extend-select`. Measured cost across the owner's repos is small (13 findings or fewer each, bar one).
+
 
 **Repo status.** py-standard is local-only for now: a git repo with no remote. Its own tickets are local markdown files in the repo, not issues on a tracker. The remote is added just before the pilot repo needs CI. Public vs private is decided then (see Open decisions).
 
@@ -13,7 +15,7 @@ Status: final apart from the open decisions listed below.
 Three test seams, agreed by the user. The ideal is one; the second exists only because the Ruff base has no other way to be tested, and the third (README sync) was added later.
 
 1. **The check command, run as a black box against fixture consumer repos** (highest seam). It takes a consumer directory plus the tag's bundled data and returns an exit code and messages. Every user-visible failure mode is exercised here.
-2. **A smoke test of the Ruff base** in a consumer-shaped directory, as in ts-standard: a bad sample fires one code per rule family, a good sample stays clean, an `extend-select` variant adds its extra, and a `select` variant replaces the base.
+2. **A smoke test of the Ruff base** in a consumer-shaped directory, as in ts-standard: a bad sample fires one code per rule family, a good sample stays clean, an `extend-select` variant adds its extra, and a `select` variant replaces the base (and Ruff's defaults).
 3. **README sync test** (agreed 2026-12-11): keeps README's generated sections equal to bundled data.
 
 ## Verification results (2026-12-11)
@@ -28,7 +30,7 @@ Seven Python repos with Ruff config (including dk_results, nba_sheet and read_da
 
 ## Solution
 
-A new repo, `py-standard`, the Python counterpart to `ts-standard`. It holds the shared Ruff base, the canonical ty settings, and a check script. It is a repo, not a published package. Each consumer lists the base codes in its own Ruff `select` and adds only its own extras. Each consumer's CI runs the check from a pinned py-standard git tag. The check fails when a Ruff config lacks base codes, ignores a base family or raises `max-complexity` above 10, when the consumer's ty settings drift from canonical, when tool pins differ from the tested toolchain, and (local mode) when the `.venv` differs from `uv.lock`. Upgrades are manual tag bumps.
+A new repo, `py-standard`, the Python counterpart to `ts-standard`. It holds the shared Ruff base, the canonical ty settings, and a check script. It is a repo, not a published package. Each consumer lists the base codes in its own Ruff `extend-select` and adds only its own extras. Each consumer's CI runs the check from a pinned py-standard git tag. The check fails when a Ruff config lacks base codes, ignores a base family or raises `max-complexity` above 10, when the consumer's ty settings drift from canonical, when tool pins differ from the tested toolchain, and (local mode) when the `.venv` differs from `uv.lock`. Upgrades are manual tag bumps.
 
 Line length is not in the base. Each repo keeps its own, and the check allows a consumer `line-length` override.
 
@@ -89,7 +91,7 @@ The check also has a **touched-files ratchet** mode, modelled on complexity-ratc
 Decided by the user, 2026-12-11, not reopened:
 
 - py-standard is a repo, not a published package. No PyPI.
-- (v0.2.0) Consumers list the base codes in their own Ruff `select`; nothing is vendored or inherited. Extras go in `extend-select`. (v0.1 decision, superseded: vendor a copy and `extend` it.)
+- (v0.3.0) Consumers list the base codes in their own Ruff `extend-select`, on top of Ruff's default rules; `select` is banned because it replaces them. Nothing is vendored or inherited. (v0.2.0: the base went in `select`.) (v0.1 decision, superseded: vendor a copy and `extend` it.)
 - A check script ships in py-standard. Consumer CI runs it from a pinned git tag. It fails on: a Ruff config missing base codes, an `ignore` that switches off a base family, or `max-complexity` above 10 (`ruff_rules`); drift in canonical `[tool.ty]` settings; tool pins that differ from the tested toolchain; a local `.venv` that differs from `uv.lock` (local mode only).
 - Upgrades are manual tag bumps.
 - Base Ruff rule set is exactly `E4, E7, E9, F, I, C90, UP, B`. Broader rules are per-repo extras via `extend-select`, not part of the base.
@@ -112,8 +114,8 @@ Decided by the user, 2026-12-11, not reopened:
 
 Derived from the verifications:
 
-- (v0.2.0) The base file lists the codes and the complexity cap. Consumers copy the codes into `select`, and may add with `extend-select`, `ignore` of specific rules and `per-file-ignores`. The v0.1 ban on `select` and `per-file-ignores` is gone.
-- (v0.2.0) A config with no `select` must set `extend`; the check does not follow it. Ruff defaults lack I, C90, UP and B.
+- (v0.2.0) The base file lists the codes and the complexity cap. Consumers copy the codes into `extend-select`, and may add more there, `ignore` specific rules and `per-file-ignores`. The v0.1 ban on `select` and `per-file-ignores` is gone.
+- (v0.3.0) A config that sets `extend` inherits and need not list the base; the check does not follow it. Without `extend`, `extend-select` must list every base code. Ruff's defaults (E4, E7, E9, F and roughly 400 curated rules in 0.17.6, not only those four) apply to everything else.
 - ty settings are canonical data in py-standard (the same data the README prints). The check compares the consumer's `[tool.ty]` table with it. Keys outside the canonical data are the consumer's own and are not flagged.
 - The check is a console script in a buildable Python project, run with `uvx --from git+https://github.com/<owner>/py-standard@<tag>`. The script carries the base for its own tag as package data, so the comparison needs no network call beyond the install.
 - Two modes. CI mode checks the Ruff rules (`ruff_rules`), ty settings and pins; it needs no `.venv`. Local mode also compares the `.venv` with `uv.lock`, including missing tools.
@@ -126,7 +128,7 @@ Derived from the verifications:
   - Enforcement: for a ratcheted Ruff family, the consumer's normal run ignores it repo-wide through `extend-ignore`, and the check runs it on changed files only. The check fails if a base family is ignored but not declared. For format, it runs the formatter in check mode on changed files. For ty, it runs ty on the whole project and keeps diagnostics in changed files under the declared directories.
   - Visibility: every run prints each ratcheted item, its scope and the findings still outside the touched set where countable. An item with zero findings is reported as clearable.
 - The README follows ts-standard's structure and tone: contents, install by tag, use, base rule list, adoption guidance (fix straightforward violations, prefer file-level exemptions, exemptions must not grow without justification), known limits, smoke CI. It carries the ts-standard-style public-but-unlicensed notice only if the repo ends up public.
-- Base rule list: `select = ["E4", "E7", "E9", "F", "I", "C90", "UP", "B"]`.
+- Base rule list: `extend-select = ["E4", "E7", "E9", "F", "I", "C90", "UP", "B"]`.
 
 ## Testing Decisions
 
@@ -144,7 +146,7 @@ Derived from the verifications:
   - a shallow clone gives the clear error;
   - a renamed or moved file is treated as touched;
   - a declared set that grows against the merge-base fails; a shrinking one passes.
-- Seam 2, the Ruff base smoke test: `bad.py` fires one code per family (E4, E7, E9, F, I, C90, UP, B), `good.py` stays clean, an `extend-select` variant adds its extra without dropping the base, and a `select` variant replaces the base.
+- Seam 2, the Ruff base smoke test: `bad.py` fires one code per family (E4, E7, E9, F, I, C90, UP, B), `good.py` stays clean, an `extend-select` variant adds its extra without dropping the base, and a `select` variant replaces the base (and Ruff's defaults).
 - Ratchet fixtures need ruff and ty at the tested versions, so they run in the same CI job as the smoke test. The smoke test also installs the check through `uvx` from the repo checkout, so a broken entry point fails before a tag is cut.
 - Until the remote exists, the whole suite runs locally with one command. Once the remote is added, CI runs the same command on GitHub-hosted runners, as in ts-standard. A tag is cut only after green.
 - Prior art: ts-standard's smoke workflow and `.factory.json`; complexity-ratchet's tests and its `uvx --from git+...@tag` usage.
