@@ -11,8 +11,8 @@ Contributions are not accepted.
 
 ## Contents
 
-- `src/py_standard/data/ruff-base.toml`: the Ruff base. A consumer vendors a
-  copy and extends it.
+- `src/py_standard/data/ruff-base.toml`: the Ruff base, the single source for the
+  rule list. A consumer lists those codes in its own Ruff config.
 - `src/py_standard/data/toolchain.toml`: the tested tool versions for this tag.
 - `src/py_standard/ty_settings.py`: the canonical `[tool.ty]` settings. ty cannot
   inherit config, so the check compares the consumer's table with these.
@@ -26,7 +26,7 @@ There is nothing to install in the consumer. CI runs the check from a pinned
 tag; upgrades are manual tag bumps.
 
 ```sh
-uvx --from git+https://github.com/relomy/py-standard@v0.1.0 py-standard-check
+uvx --from git+https://github.com/relomy/py-standard@v0.2.0 py-standard-check
 ```
 
 From a local checkout, run `uv run py-standard-check <dir>`. The command takes zero
@@ -36,45 +36,46 @@ below.
 
 ## Use
 
-Vendor the base, unedited, from the tag you pin:
+List the base rules in your own Ruff config, so the config shows what is
+enforced. Nothing is copied into the repo and nothing is inherited.
 
-```sh
-mkdir -p .py-standard
-cp <py-standard checkout>/src/py_standard/data/ruff-base.toml .py-standard/ruff-base.toml
-```
-
-Point Ruff at it. `extend` takes a file path only, resolved relative to the
-extending file, never a URL:
-
-```toml
-[tool.ruff]
-extend = ".py-standard/ruff-base.toml"
-```
-
-The check compares the vendored file byte-for-byte with the tag's copy, so run
-no formatter over it. A mismatch fails with the tag's version in the message:
-revert a hand edit, or re-vendor after a tag bump.
-
-### Extras: use the `extend-` forms
-
-`select` and `per-file-ignores` in a child config replace the base value; they
-do not add to it. A consumer `select` drops the whole rule list and the base's
-`ignore`. Add with:
+<!-- sync:setup -->
 
 ```toml
 [tool.ruff.lint]
-extend-select = ["SIM", "PT"]
-extend-ignore = ["B008"]
-extend-per-file-ignores = { "tests/*" = ["B011"] }
+# py-standard base rules (checked by py-standard-check)
+select = ["E4", "E7", "E9", "F", "I", "C90", "UP", "B"]
 ```
 
-The check fails on any `select` or `per-file-ignores`, top-level or under
-`lint`, in `pyproject.toml`, `ruff.toml` or `.ruff.toml`, including nested
-config files. It honours the root config's `exclude` and `extend-exclude`: a
-file or directory excluded there is not scanned. Patterns match the path
-relative to the root with `PurePath.full_match`, so `*` does not cross `/`
-(`vendor_*` does not match `a/vendor_x/b`; write `**/vendor_*`). A malformed TOML
-file fails with one message naming it.
+<!-- /sync:setup -->
+
+The same table works as `[lint]` in `ruff.toml` or `.ruff.toml`. Add your own
+rules with `extend-select`; extra codes in `select` are fine too.
+
+### What the check verifies
+
+For every Ruff config in the repo (`pyproject.toml` with a `[tool.ruff]` table,
+`ruff.toml`, `.ruff.toml`, including nested ones):
+
+1. **Select.** If it sets `lint.select` (or top-level `select`), the list must
+   contain every base code, spelled out (`"E"` does not stand in for `"E4"`).
+   `extend-select` does not count.
+2. **No select.** Without `select`, the config must set `extend` so it inherits
+   one. With neither, Ruff falls back to its defaults, which lack I, C90, UP and
+   B, and the check fails.
+3. **Ignore.** `lint.ignore` and `lint.extend-ignore` (and the top-level forms)
+   must not switch off a whole base family: an entry equal to a base code or a
+   prefix of one (`"E"`, `"B"`, `"C"`, `"U"`, `"ALL"`) fails, as does `"C901"`,
+   the only rule in C90. Other specific rules (`"B008"`, `"E701"`) and per-file
+   ignores are fine.
+4. **Complexity.** `lint.mccabe.max-complexity`, if set, must be 10 or less.
+
+The check honours the root config's `exclude` and `extend-exclude`: a file or
+directory excluded there is not scanned. Patterns match the path relative to the
+root with `PurePath.full_match`, so `*` does not cross `/` (`vendor_*` does not
+match `a/vendor_x/b`; write `**/vendor_*`). A `pyproject.toml` without a
+`[tool.ruff]` table is not a Ruff config and is skipped. A malformed TOML file
+fails with one message naming it.
 
 ### ty
 
@@ -107,12 +108,25 @@ Exactly these rule families. Broader rules are per-repo extras.
 
 ```toml
 [lint]
-select = ["E4", "E7", "E9", "F", "I", "C90", "UP", "B"]
+select = [
+    "E4",  # pycodestyle: import placement
+    "E7",  # pycodestyle: statement style (E701, E711, E721, ...)
+    "E9",  # pycodestyle: syntax and IO errors
+    "F",  # pyflakes: unused names, undefined names
+    "I",  # isort: import order
+    "C90",  # mccabe: function complexity, capped below
+    "UP",  # pyupgrade: modern syntax for the target Python
+    "B",  # flake8-bugbear: likely bugs
+]
+
+[lint.mccabe]
+max-complexity = 10
 ```
 
 <!-- /sync:rules -->
 
-`C90` uses Ruff's default `max-complexity` of 10. `target-version` is omitted;
+`C90` is capped at `max-complexity = 10`; a consumer may set a lower cap. The check
+reads this file for the codes and the cap. `target-version` is omitted;
 `requires-python` drives it.
 
 ### Line length
@@ -150,8 +164,7 @@ local mechanism.
 
 ## CI mode and local mode
 
-CI mode (the default) checks the vendored base, ty settings, tool pins and the
-`select` ban. It needs no `.venv`.
+CI mode (the default) checks the Ruff rules, ty settings and tool pins. It needs no `.venv`.
 
 Local mode (`--local`) adds a comparison of `.venv` with `uv.lock` for ruff, ty
 and xenon. It reports a missing `.venv`, a tool that is not installed, and a
@@ -159,13 +172,13 @@ version that differs, each with the fix `uv sync`. A local pass then predicts a
 CI pass.
 
 ```sh
-uvx --from git+https://github.com/relomy/py-standard@v0.1.0 py-standard-check --local
+uvx --from git+https://github.com/relomy/py-standard@v0.2.0 py-standard-check --local
 ```
 
 ## Adoption guidance
 
 - Fix straightforward violations. Grandfather only larger backlogs.
-- Prefer a file-level exemption (`extend-per-file-ignores` listing files) over
+- Prefer a file-level exemption (`per-file-ignores` listing files) over
   turning a rule off repo-wide, so the rule stays active everywhere else.
 - Exemptions must not grow in ordinary development without justification and
   operator approval. This is a review rule with no mechanism behind it.
@@ -199,7 +212,7 @@ uv run py-standard-check . && uv run py-standard-check --local .
 ```
 
 The smoke test (`tests/test_ruff_base_smoke.py`) runs Ruff on good and bad
-samples in a consumer-shaped directory. The rule list, ty settings and toolchain
+samples in a consumer-shaped directory whose `select` lists the bundled codes. The rule list, ty settings and toolchain
 above sit between `sync` markers; `tests/test_readme.py` fails if they differ
 from the bundled data, so edit the data and then the README. There is no CI
 until the remote exists; a tag is cut only after the suite is green.

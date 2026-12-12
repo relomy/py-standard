@@ -13,6 +13,12 @@ from pathlib import Path
 RUFF_TOML_NAMES = frozenset({"ruff.toml", ".ruff.toml"})
 
 
+def ruff_base() -> dict:
+    """The bundled Ruff base: the single source for the rule list and complexity cap."""
+    raw = resources.files("py_standard").joinpath("data/ruff-base.toml").read_bytes()
+    return tomllib.loads(raw.decode())["lint"]
+
+
 def normalize(name: str) -> str:
     """PEP 503 package-name normalisation."""
     return re.sub(r"[-_.]+", "-", name).lower()
@@ -65,7 +71,17 @@ class Consumer:
 
     def ruff_table(self, path: Path) -> dict:
         """The Ruff settings in a ``pyproject.toml`` or ``ruff.toml``-style file."""
-        data = self._load(path) or {}
+        return self.ruff_config(path) or {}
+
+    def ruff_config(self, path: Path) -> dict | None:
+        """The Ruff settings, or ``None`` if the file is not a Ruff config.
+
+        A ``pyproject.toml`` without a ``[tool.ruff]`` table and an unreadable file
+        are not Ruff configs.
+        """
+        data = self._load(path)
+        if data is None:
+            return None
         if path.name == "pyproject.toml":
-            return data.get("tool", {}).get("ruff", {})
+            return data.get("tool", {}).get("ruff")
         return data

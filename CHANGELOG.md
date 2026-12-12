@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.2.0
+
+**Breaking.** The vendored Ruff base is removed; consumers list the rules inline.
+
+- **Removed** the `vendored_base` and `select_ban` checks. A consumer no longer copies
+  `.py-standard/ruff-base.toml` or points `[tool.ruff] extend` at it, and `select` is
+  no longer banned.
+- **Added** the `ruff_rules` check. For every Ruff config (nested ones included):
+  - `lint.select` (or top-level `select`) must contain every base code;
+  - without `select`, the config must set `extend`; with neither, it fails because
+    Ruff's defaults lack I, C90, UP and B;
+  - `lint.ignore` and `lint.extend-ignore` must not name a base code or a prefix of one
+    (`"E"`, `"B"`, `"ALL"`) or `"C901"` (C90's only rule); other specific rules and per-file ignores are allowed;
+  - `lint.mccabe.max-complexity`, if set, must be 10 or less.
+- `ruff-base.toml` stays in package data as the single source of the rule list. It now
+  carries `[lint.mccabe] max-complexity = 10` and a comment per rule family.
+- **Migrating:** delete `.py-standard/`, drop `extend = ".py-standard/ruff-base.toml"`,
+  and add the `select` list from the README to your own `[tool.ruff.lint]`.
+
 ## v0.1.0 (2026-12-11)
 
 First tag.

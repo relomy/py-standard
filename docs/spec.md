@@ -1,6 +1,8 @@
 # py-standard spec
 
-Status: final apart from the open decisions listed below. Sources: the decisions log (dated user decisions, which outrank this text), `findings.md` (measured counts), `~/Repo/ts-standard` and `~/Repo/complexity-ratchet` as prior art.
+Status: final apart from the open decisions listed below.
+
+**v0.2.0 supersedes the vendoring model (2026-12-12, owner).** Consumers no longer vendor and `extend` the Ruff base. They list the base codes in their own `lint.select`, so the repo's config shows what is enforced, and the `ruff_rules` check verifies them: every base code is in `select`; with no `select` the config sets `extend`; `ignore` and `extend-ignore` never name a base code or a prefix of one; `lint.mccabe.max-complexity` is at most 10. `ruff-base.toml` stays in package data as the single source of the codes and the cap. The `vendored_base` and `select_ban` checks are gone. Where the text below describes vendoring, byte-for-byte comparison or the `select` ban, the v0.2.0 contract applies; see `README.md` and `CHANGELOG.md`. Sources: the decisions log (dated user decisions, which outrank this text), `findings.md` (measured counts), `~/Repo/ts-standard` and `~/Repo/complexity-ratchet` as prior art.
 
 **Repo status.** py-standard is local-only for now: a git repo with no remote. Its own tickets are local markdown files in the repo, not issues on a tracker. The remote is added just before the pilot repo needs CI. Public vs private is decided then (see Open decisions).
 
@@ -26,7 +28,7 @@ Seven Python repos with Ruff config (including dk_results, nba_sheet and read_da
 
 ## Solution
 
-A new repo, `py-standard`, the Python counterpart to `ts-standard`. It holds the shared Ruff base, the canonical ty settings, and a check script. It is a repo, not a published package. Each consumer vendors a copy of the Ruff base, points its own Ruff config at it with `extend`, and adds only its own extras. Each consumer's CI runs the check from a pinned py-standard git tag. The check fails when the vendored base differs from the tag, when the consumer's ty settings drift from canonical, when tool pins differ from the tested toolchain, when a consumer uses `select` or `per-file-ignores` instead of the `extend-` forms, and (local mode) when the `.venv` differs from `uv.lock`. Upgrades are manual tag bumps.
+A new repo, `py-standard`, the Python counterpart to `ts-standard`. It holds the shared Ruff base, the canonical ty settings, and a check script. It is a repo, not a published package. Each consumer lists the base codes in its own Ruff `select` and adds only its own extras. Each consumer's CI runs the check from a pinned py-standard git tag. The check fails when a Ruff config lacks base codes, ignores a base family or raises `max-complexity` above 10, when the consumer's ty settings drift from canonical, when tool pins differ from the tested toolchain, and (local mode) when the `.venv` differs from `uv.lock`. Upgrades are manual tag bumps.
 
 Line length is not in the base. Each repo keeps its own, and the check allows a consumer `line-length` override.
 
@@ -87,8 +89,8 @@ The check also has a **touched-files ratchet** mode, modelled on complexity-ratc
 Decided by the user, 2026-12-11, not reopened:
 
 - py-standard is a repo, not a published package. No PyPI.
-- Consumers vendor a copy of the Ruff base and reference it with Ruff's `extend`, adding only their own extras.
-- A check script ships in py-standard. Consumer CI runs it from a pinned git tag. It fails on: vendored base differs from the tag; drift in canonical `[tool.ty]` settings; tool pins differ from the tested toolchain; a local `.venv` differs from `uv.lock` (local mode only).
+- (v0.2.0) Consumers list the base codes in their own Ruff `select`; nothing is vendored or inherited. Extras go in `extend-select`. (v0.1 decision, superseded: vendor a copy and `extend` it.)
+- A check script ships in py-standard. Consumer CI runs it from a pinned git tag. It fails on: a Ruff config missing base codes, an `ignore` that switches off a base family, or `max-complexity` above 10 (`ruff_rules`); drift in canonical `[tool.ty]` settings; tool pins that differ from the tested toolchain; a local `.venv` that differs from `uv.lock` (local mode only).
 - Upgrades are manual tag bumps.
 - Base Ruff rule set is exactly `E4, E7, E9, F, I, C90, UP, B`. Broader rules are per-repo extras via `extend-select`, not part of the base.
 - Line length stays per-repo, not in the base. The check allows a consumer `line-length` override. The README suggests a value for new repos. (Reformat cost measured with ruff 0.17.4: 100 would reformat 336 files, 120 would reformat 274.) `ruff format` honours `line-length` whether or not E501 is selected, so any line-length change reformats files.
@@ -96,7 +98,7 @@ Decided by the user, 2026-12-11, not reopened:
 - Ruff `C90` uses the Ruff default `max-complexity` of 10 (decided 2026-12-11, see below).
 - xenon floor is B. xenon is not Ruff, so the check verifies its pin and the README documents the floor; the script does not run xenon.
 - ty `error-on-warning` is on, scoped to the whole repo (no `include`, empty `exclude`).
-- The vendored base is compared byte-for-byte with the tag's copy. A formatter run over the vendored file therefore fails the check.
+- (v0.2.0) There is no vendored copy and no byte-for-byte comparison. `ruff-base.toml` in package data is the single source of the codes and the `max-complexity = 10` cap that `ruff_rules` reads. (v0.1: the vendored copy was compared byte-for-byte.)
 - The tested toolchain is ruff 0.17.6 and ty 1.3.0, with xenon at its currently locked version and the complexity-ratchet tag where a consumer uses it. One set of exact versions per tag.
 - The ratchet list can only shrink. The check compares the declared ratchet set at head with the set at the merge-base and fails if an item or scope is added or widened; removal is always allowed. The first adoption PR has no base declaration; that edge case is settled in the ticket.
 - Adoption is tracked as one ticket per repo, filed in that repo's own tracker. Changes that would touch very many files go through a ratchet, not one big PR.
@@ -110,11 +112,11 @@ Decided by the user, 2026-12-11, not reopened:
 
 Derived from the verifications:
 
-- The base file sets `select` to the list above. Consumers add with `extend-select`, `extend-ignore` and `extend-per-file-ignores`. A consumer `select` or `per-file-ignores` replaces the base and is a check failure.
-- Paths resolve relative to the extending file. The README documents the vendored location a consumer should use.
+- (v0.2.0) The base file lists the codes and the complexity cap. Consumers copy the codes into `select`, and may add with `extend-select`, `ignore` of specific rules and `per-file-ignores`. The v0.1 ban on `select` and `per-file-ignores` is gone.
+- (v0.2.0) A config with no `select` must set `extend`; the check does not follow it. Ruff defaults lack I, C90, UP and B.
 - ty settings are canonical data in py-standard (the same data the README prints). The check compares the consumer's `[tool.ty]` table with it. Keys outside the canonical data are the consumer's own and are not flagged.
 - The check is a console script in a buildable Python project, run with `uvx --from git+https://github.com/<owner>/py-standard@<tag>`. The script carries the base for its own tag as package data, so the comparison needs no network call beyond the install.
-- Two modes. CI mode checks the vendored base, ty settings, pins and the `select` ban; it needs no `.venv`. Local mode also compares the `.venv` with `uv.lock`, including missing tools.
+- Two modes. CI mode checks the Ruff rules (`ruff_rules`), ty settings and pins; it needs no `.venv`. Local mode also compares the `.venv` with `uv.lock`, including missing tools.
 - The check reports every failure in one run, one message each, and exits non-zero if any exist.
 - py-standard has no runtime dependencies beyond the standard library (including its TOML reader). The default checks do not run Ruff or ty. Only the ratchet mode invokes the consumer's own pinned Ruff and ty, and git.
 - Complexity ratchets (complexity-ratchet) stay in each consumer. The touched-files ratchet never covers complexity.

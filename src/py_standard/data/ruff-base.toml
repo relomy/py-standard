@@ -1,2 +1,14 @@
 [lint]
-select = ["E4", "E7", "E9", "F", "I", "C90", "UP", "B"]
+select = [
+    "E4",  # pycodestyle: import placement
+    "E7",  # pycodestyle: statement style (E701, E711, E721, ...)
+    "E9",  # pycodestyle: syntax and IO errors
+    "F",  # pyflakes: unused names, undefined names
+    "I",  # isort: import order
+    "C90",  # mccabe: function complexity, capped below
+    "UP",  # pyupgrade: modern syntax for the target Python
+    "B",  # flake8-bugbear: likely bugs
+]
+
+[lint.mccabe]
+max-complexity = 10

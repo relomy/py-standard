@@ -48,6 +48,11 @@ def test_rule_list_matches_bundled_base():
     assert _toml("rules") == _data("data/ruff-base.toml")
 
 
+def test_setup_snippet_selects_exactly_the_base_codes():
+    select = _toml("setup")["tool"]["ruff"]["lint"]["select"]
+    assert select == _data("data/ruff-base.toml")["lint"]["select"]
+
+
 def test_toolchain_matches_bundled_pins():
     assert _toml("toolchain") == _data("data/toolchain.toml")
 
