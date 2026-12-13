@@ -228,7 +228,7 @@ from the bundled data, so edit the data and then the README. CI
 request; a tag is cut only after it is green.
 
 Fixtures spell the tool pins as `@ruff@`, `@ty@` and `@xenon@`; `tests/conftest.py`
-fills them from `toolchain.toml`. To bump the toolchain, edit the `[tools]` entries
+fills them from `toolchain.toml`. To bump the toolchain (see `docs/adr/0001-one-exact-toolchain-per-tag.md`), edit the `[tools]` entries
 in `src/py_standard/data/toolchain.toml`, the `dev` group in `pyproject.toml`, the
 matching block under `sync:toolchain` in this README, and run `uv lock`. The `tests/test_dev_group_pins.py` and
 `tests/test_readme.py` tests fail if any of these disagree.
