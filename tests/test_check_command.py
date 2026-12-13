@@ -2,6 +2,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from conftest import FIXTURES
+
 REPO = Path(__file__).parent.parent
 
 
@@ -22,7 +24,7 @@ def test_multiple_failures_all_reported_in_one_run(check):
 
 def test_uvx_from_checkout_runs_against_fixture(check, tmp_path):
     consumer = tmp_path / "consumer"
-    shutil.copytree(REPO / "tests/fixtures/pass", consumer)
+    shutil.copytree(FIXTURES / "pass", consumer)
     proc = subprocess.run(
         ["uvx", "--from", str(REPO), "py-standard-check", str(consumer)],
         capture_output=True,

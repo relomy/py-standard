@@ -4,7 +4,7 @@ requires-python = ">=3.13"
 
 [[package]]
 name = "ruff"
-version = "0.17.6"
+version = "@ruff@"
 source = { registry = "https://pypi.org/simple" }
 
 [[package]]
@@ -14,5 +14,5 @@ source = { registry = "https://pypi.org/simple" }
 
 [[package]]
 name = "xenon"
-version = "0.9.3"
+version = "@xenon@"
 source = { registry = "https://pypi.org/simple" }

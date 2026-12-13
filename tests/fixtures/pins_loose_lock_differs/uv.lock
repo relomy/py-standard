@@ -9,10 +9,10 @@ source = { registry = "https://pypi.org/simple" }
 
 [[package]]
 name = "ty"
-version = "1.3.0"
+version = "@ty@"
 source = { registry = "https://pypi.org/simple" }
 
 [[package]]
 name = "xenon"
-version = "0.9.3"
+version = "@xenon@"
 source = { registry = "https://pypi.org/simple" }

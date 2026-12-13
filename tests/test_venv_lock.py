@@ -1,6 +1,8 @@
 import shutil
 from pathlib import Path
 
+from conftest import TOOLCHAIN
+
 LOCAL = ("--local",)
 
 
@@ -17,7 +19,7 @@ def _consumer(
     return consumer
 
 
-MATCHING = {"ruff": "0.17.6", "ty": "1.3.0", "xenon": "0.9.3"}
+MATCHING = dict(TOOLCHAIN)
 
 
 def test_ci_mode_passes_without_a_venv(check, fixtures_dir, tmp_path):
@@ -41,16 +43,21 @@ def test_local_mode_names_tool_installed_and_locked_versions(
         _consumer(fixtures_dir, tmp_path, {**MATCHING, "ty": "1.2.0"}), args=LOCAL
     )
     assert result.code != 0
-    assert ".venv: ty installed 1.2.0, uv.lock has 1.3.0" in result.output
+    assert f".venv: ty installed 1.2.0, uv.lock has {TOOLCHAIN['ty']}" in result.output
     assert "uv sync" in result.output
 
 
 def test_local_mode_names_tool_missing_from_venv(check, fixtures_dir, tmp_path):
     result = check(
-        _consumer(fixtures_dir, tmp_path, {"ruff": "0.17.6", "ty": "1.3.0"}), args=LOCAL
+        _consumer(
+            fixtures_dir, tmp_path, {"ruff": TOOLCHAIN["ruff"], "ty": TOOLCHAIN["ty"]}
+        ),
+        args=LOCAL,
     )
     assert result.code != 0
-    assert ".venv: xenon not installed, uv.lock has 0.9.3" in result.output
+    assert f".venv: xenon not installed, uv.lock has {TOOLCHAIN['xenon']}" in (
+        result.output
+    )
     assert "uv sync" in result.output
 
 
