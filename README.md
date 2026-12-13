@@ -26,7 +26,7 @@ There is nothing to install in the consumer. CI runs the check from a pinned
 tag; upgrades are manual tag bumps.
 
 ```sh
-uvx --from git+https://github.com/relomy/py-standard@v0.3.0 py-standard-check
+uvx --from git+https://github.com/relomy/py-standard@v0.3.1 py-standard-check
 ```
 
 From a local checkout, run `uv run py-standard-check <dir>`. The command takes zero
@@ -54,7 +54,7 @@ The same table works as `[lint]` in `ruff.toml` or `.ruff.toml`. Add your own
 rules to the same `extend-select` list. Do not use `select`: it replaces Ruff's
 default rules.
 
-"Ruff's defaults" are fixed by the pinned Ruff version (0.17.6 for this tag), not
+"Ruff's defaults" are fixed by the pinned Ruff version (0.17.7 for this tag), not
 by this repo. `ruff check --show-settings` lists them under
 `linter.rules.enabled` when no `select` is set. A test runs the snippet above under
 the pinned Ruff and confirms it enables every default rule plus every rule of the
@@ -156,8 +156,8 @@ loose specifier that locks a different version fails.
 
 ```toml
 [tools]
-ruff = "0.17.6"
-ty = "1.3.0"
+ruff = "0.17.7"
+ty = "1.4.0"
 xenon = "0.9.3"
 ```
 
@@ -181,7 +181,7 @@ version that differs, each with the fix `uv sync`. A local pass then predicts a
 CI pass.
 
 ```sh
-uvx --from git+https://github.com/relomy/py-standard@v0.3.0 py-standard-check --local
+uvx --from git+https://github.com/relomy/py-standard@v0.3.1 py-standard-check --local
 ```
 
 ## Adoption guidance

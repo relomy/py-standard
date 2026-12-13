@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.3.1
+
+Toolchain bump: ruff 0.17.7 and ty 1.4.0 (xenon stays 0.9.3). No rule or check changes.
+
+- Test fixtures take their tool pins from `toolchain.toml` at test time, and a test
+  fails if the `pyproject.toml` dev group disagrees with it, so a later bump touches
+  few files.
+- **Added** a GitHub Actions workflow that runs the tests and lint.
+
 ## v0.3.0
 
 **Breaking.** The standard is Ruff's default rules plus the base families in full.

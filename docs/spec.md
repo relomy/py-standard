@@ -101,7 +101,7 @@ Decided by the user, 2026-12-11, not reopened:
 - xenon floor is B. xenon is not Ruff, so the check verifies its pin and the README documents the floor; the script does not run xenon.
 - ty `error-on-warning` is on, scoped to the whole repo (no `include`, empty `exclude`).
 - (v0.2.0) There is no vendored copy and no byte-for-byte comparison. `ruff-base.toml` in package data is the single source of the codes and the `max-complexity = 10` cap that `ruff_rules` reads. (v0.1: the vendored copy was compared byte-for-byte.)
-- The tested toolchain is ruff 0.17.6 and ty 1.3.0, with xenon at its currently locked version and the complexity-ratchet tag where a consumer uses it. One set of exact versions per tag.
+- The tested toolchain is ruff 0.17.7 and ty 1.4.0, with xenon at its currently locked version and the complexity-ratchet tag where a consumer uses it. One set of exact versions per tag.
 - The ratchet list can only shrink. The check compares the declared ratchet set at head with the set at the merge-base and fails if an item or scope is added or widened; removal is always allowed. The first adoption PR has no base declaration; that edge case is settled in the ticket.
 - Adoption is tracked as one ticket per repo, filed in that repo's own tracker. Changes that would touch very many files go through a ratchet, not one big PR.
 - UP (pyupgrade) findings are fixed in a single pass: one cleanup PR per repo, never ratcheted. UP042 (Enum to StrEnum) changes `str()` and `format()` output, so those fixes need hand review in the same PR.
