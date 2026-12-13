@@ -26,7 +26,7 @@ There is nothing to install in the consumer. CI runs the check from a pinned
 tag; upgrades are manual tag bumps.
 
 ```sh
-uvx --from git+https://github.com/relomy/py-standard@v0.3.0 py-standard-check
+uvx --from git+https://github.com/relomy/py-standard@v0.3.1 py-standard-check
 ```
 
 From a local checkout, run `uv run py-standard-check <dir>`. The command takes zero
@@ -54,7 +54,7 @@ The same table works as `[lint]` in `ruff.toml` or `.ruff.toml`. Add your own
 rules to the same `extend-select` list. Do not use `select`: it replaces Ruff's
 default rules.
 
-"Ruff's defaults" are fixed by the pinned Ruff version (0.17.6 for this tag), not
+"Ruff's defaults" are fixed by the pinned Ruff version (0.17.7 for this tag), not
 by this repo. `ruff check --show-settings` lists them under
 `linter.rules.enabled` when no `select` is set. A test runs the snippet above under
 the pinned Ruff and confirms it enables every default rule plus every rule of the
@@ -156,8 +156,8 @@ loose specifier that locks a different version fails.
 
 ```toml
 [tools]
-ruff = "0.17.6"
-ty = "1.3.0"
+ruff = "0.17.7"
+ty = "1.4.0"
 xenon = "0.9.3"
 ```
 
@@ -181,7 +181,7 @@ version that differs, each with the fix `uv sync`. A local pass then predicts a
 CI pass.
 
 ```sh
-uvx --from git+https://github.com/relomy/py-standard@v0.3.0 py-standard-check --local
+uvx --from git+https://github.com/relomy/py-standard@v0.3.1 py-standard-check --local
 ```
 
 ## Adoption guidance
@@ -223,8 +223,15 @@ uv run py-standard-check . && uv run py-standard-check --local .
 The smoke test (`tests/test_ruff_base_smoke.py`) runs Ruff on good and bad
 samples in a consumer-shaped directory whose `extend-select` lists the bundled codes. The rule list, ty settings and toolchain
 above sit between `sync` markers; `tests/test_readme.py` fails if they differ
-from the bundled data, so edit the data and then the README. There is no CI
-until the remote exists; a tag is cut only after the suite is green.
+from the bundled data, so edit the data and then the README. CI
+(`.github/workflows/ci.yml`) runs the tests and lint on every push and pull
+request; a tag is cut only after it is green.
+
+Fixtures spell the tool pins as `@ruff@`, `@ty@` and `@xenon@`; `tests/conftest.py`
+fills them from `toolchain.toml`. To bump the toolchain (see `docs/adr/0001-one-exact-toolchain-per-tag.md`), edit the `[tools]` entries
+in `src/py_standard/data/toolchain.toml`, the `dev` group in `pyproject.toml`, the
+matching block under `sync:toolchain` in this README, and run `uv lock`. The `tests/test_dev_group_pins.py` and
+`tests/test_readme.py` tests fail if any of these disagree.
 
 To add a check, add a module under `src/py_standard/checks/` exposing
 `run(consumer: Consumer) -> list[str]` (read config through `Consumer` in

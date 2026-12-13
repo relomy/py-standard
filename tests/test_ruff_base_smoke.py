@@ -1,4 +1,4 @@
-"""Smoke test of the bundled Ruff base, run on the pinned toolchain (ruff 0.17.6).
+"""Smoke test of the bundled Ruff base, run on the pinned toolchain.
 
 Each test builds a consumer-shaped directory in tmp_path whose `lint.extend-select`
 lists the bundled base codes inline, on top of Ruff's own defaults, then runs ruff as a black box. Samples live under
@@ -10,6 +10,8 @@ import shutil
 import subprocess
 import tomllib
 from pathlib import Path
+
+from conftest import FIXTURES, TOOLCHAIN
 
 REPO = Path(__file__).parent.parent
 SAMPLES = Path(__file__).parent / "smoke"
@@ -59,12 +61,12 @@ def test_ruff_is_pinned_to_tested_version():
         text=True,
         check=False,
     )
-    assert proc.stdout.strip() == "ruff 0.17.6"
+    assert proc.stdout.strip() == f"ruff {TOOLCHAIN['ruff']}"
 
 
 def test_bad_sample_fires_every_base_family(tmp_path):
     consumer = make_consumer(tmp_path, "bad")
-    # E9 has no syntax-level code in ruff 0.17.6; E902 (unreadable file) is its code.
+    # E9 has no syntax-level code in the pinned ruff; E902 (unreadable file) is its code.
     codes = ruff(consumer, "bad.py", "missing.py")
     assert families_hit(codes) == set(FAMILIES)
 
@@ -97,7 +99,7 @@ def test_select_replaces_ruff_defaults_and_base(tmp_path):
 
 def test_check_installs_and_runs_via_uvx_from_checkout(tmp_path):
     consumer = tmp_path / "consumer"
-    shutil.copytree(Path(__file__).parent / "fixtures" / "pass", consumer)
+    shutil.copytree(FIXTURES / "pass", consumer)
     proc = subprocess.run(
         ["uvx", "--from", str(REPO), "py-standard-check", str(consumer)],
         capture_output=True,
