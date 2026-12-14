@@ -233,6 +233,14 @@ in `src/py_standard/data/toolchain.toml`, the `dev` group in `pyproject.toml`, t
 matching block under `sync:toolchain` in this README, and run `uv lock`. The `tests/test_dev_group_pins.py` and
 `tests/test_readme.py` tests fail if any of these disagree.
 
+Commit subjects and PR titles follow `type(scope): lowercase summary`
+(`scripts/check-commit-subject.sh`, run by CI on PR titles). Enable the local
+`commit-msg` hook once per clone:
+
+```sh
+git config core.hooksPath .githooks
+```
+
 To add a check, add a module under `src/py_standard/checks/` exposing
 `run(consumer: Consumer) -> list[str]` (read config through `Consumer` in
 `src/py_standard/config.py`), list it in `CI_CHECKS` or `LOCAL_ONLY_CHECKS` in
