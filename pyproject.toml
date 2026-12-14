@@ -1,6 +1,6 @@
 [project]
 name = "py-standard"
-version = "0.3.1"
+version = "0.3.2"
 description = "Shared Python lint baseline and the check that keeps consumers on it."
 readme = "README.md"
 requires-python = ">=3.13"

@@ -7,6 +7,7 @@ replaces Ruff's defaults.
 """
 
 import os
+import subprocess
 from pathlib import Path, PurePath
 
 from py_standard.config import RUFF_TOML_NAMES, Consumer, ruff_base
@@ -36,8 +37,41 @@ def _is_excluded(rel: str, patterns: list[str]) -> bool:
     return any(PurePath(rel).full_match(p) for p in patterns)
 
 
+def _gitignored(root: Path) -> set[str]:
+    """Untracked paths git ignores under ``root``, relative to it (``/``-separated).
+
+    Ruff skips gitignored paths (``respect-gitignore`` defaults to true), so the walk
+    does too. Git is the source of truth: it applies nested ``.gitignore`` files,
+    ``.git/info/exclude`` and the global excludes file. ``--directory`` collapses a
+    wholly ignored directory to one entry. Outside a git work tree, or without git,
+    nothing is ignored.
+    """
+    try:
+        proc = subprocess.run(
+            [
+                "git",
+                "ls-files",
+                "--others",
+                "--ignored",
+                "--exclude-standard",
+                "--directory",
+                "-z",
+            ],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:
+        return set()
+    if proc.returncode != 0:
+        return set()
+    return {entry.rstrip("/") for entry in proc.stdout.split("\0") if entry}
+
+
 def _config_files(consumer: Consumer) -> list[Path]:
     patterns = _root_excludes(consumer)
+    ignored = _gitignored(consumer.path)
     found: list[Path] = []
     for root, dirs, files in os.walk(consumer.path):
         rel_root = Path(root).relative_to(consumer.path)
@@ -45,12 +79,14 @@ def _config_files(consumer: Consumer) -> list[Path]:
             d
             for d in dirs
             if d not in SKIPPED_DIRS
+            and (rel_root / d).as_posix() not in ignored
             and not _is_excluded((rel_root / d).as_posix(), patterns)
         )
         found.extend(
             Path(root, f)
             for f in sorted(files)
             if f in RUFF_TOML_NAMES | {"pyproject.toml"}
+            and (rel_root / f).as_posix() not in ignored
             and not _is_excluded((rel_root / f).as_posix(), patterns)
         )
     return found
