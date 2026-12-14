@@ -26,7 +26,7 @@ There is nothing to install in the consumer. CI runs the check from a pinned
 tag; upgrades are manual tag bumps.
 
 ```sh
-uvx --from git+https://github.com/relomy/py-standard@v0.3.1 py-standard-check
+uvx --from git+https://github.com/relomy/py-standard@v0.3.2 py-standard-check
 ```
 
 From a local checkout, run `uv run py-standard-check <dir>`. The command takes zero
@@ -181,7 +181,7 @@ version that differs, each with the fix `uv sync`. A local pass then predicts a
 CI pass.
 
 ```sh
-uvx --from git+https://github.com/relomy/py-standard@v0.3.1 py-standard-check --local
+uvx --from git+https://github.com/relomy/py-standard@v0.3.2 py-standard-check --local
 ```
 
 ## Adoption guidance

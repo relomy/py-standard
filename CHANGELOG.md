@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.3.2
+
+- **Fixed** the `ruff_rules` check scanning gitignored paths. It now skips what git
+  ignores (nested `.gitignore`, `.git/info/exclude`, global excludes), as Ruff does
+  with `respect-gitignore`, so untracked agent worktrees under a gitignored
+  `.claude/` no longer fail a consumer. Outside a git work tree, or without git,
+  nothing is skipped.
+
 ## v0.3.1
 
 Toolchain bump: ruff 0.17.7 and ty 1.4.0 (xenon stays 0.9.3). No rule or check changes.

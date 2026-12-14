@@ -1,6 +1,7 @@
 """The consumer lists the base rules in its own Ruff config; the check verifies them."""
 
 import re
+import subprocess
 
 import pytest
 
@@ -189,3 +190,43 @@ def test_ignoring_a_bare_family_is_flagged(check, tmp_path, entry):
         f'ruff.toml: lint.extend-ignore "{entry}" has no rule number, so it switches '
         "off a whole family, including Ruff's default rules; name specific codes"
     ) in check(tmp_path).output
+
+
+BAD_CONFIG = "line-length = 100\n"
+GOOD_CONFIG = '[lint]\nextend-select = ["E4", "E7", "E9", "F", "I", "C90", "UP", "B"]\n'
+
+
+def _git_consumer(path, ignore):
+    """A git repo with a passing root config, a failing nested one under ``ignore``."""
+    subprocess.run(["git", "init", "-q", str(path)], check=True)
+    (path / "ruff.toml").write_text(GOOD_CONFIG)
+    (path / ".gitignore").write_text(ignore)
+    (path / ".claude/worktrees/a").mkdir(parents=True)
+    (path / ".claude/worktrees/a/pyproject.toml").write_text(
+        "[tool.ruff]\n" + BAD_CONFIG
+    )
+    (path / "ignored_file").mkdir()
+    (path / "ignored_file/ruff.toml").write_text(BAD_CONFIG)
+
+
+def test_gitignored_directory_is_not_scanned(check, tmp_path):
+    _git_consumer(tmp_path, ".claude/\n")
+    assert "worktrees" not in check(tmp_path).output
+
+
+def test_gitignored_config_file_is_not_scanned(check, tmp_path):
+    _git_consumer(tmp_path, ".claude/\nignored_file/ruff.toml\n")
+    assert "ignored_file" not in check(tmp_path).output
+
+
+def test_untracked_unignored_directory_is_still_scanned(check, tmp_path):
+    _git_consumer(tmp_path, "")
+    assert ".claude/worktrees/a/pyproject.toml" in check(tmp_path).output
+
+
+def test_outside_git_gitignore_is_not_consulted(check, tmp_path):
+    (tmp_path / "ruff.toml").write_text(GOOD_CONFIG)
+    (tmp_path / ".gitignore").write_text("sub/\n")
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub/ruff.toml").write_text(BAD_CONFIG)
+    assert "sub/ruff.toml" in check(tmp_path).output
