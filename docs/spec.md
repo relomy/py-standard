@@ -45,7 +45,7 @@ The check also has a **touched-files ratchet** mode, modelled on complexity-ratc
 5. As a repo maintainer, I want the README to say that `select` and `per-file-ignores` replace the base rather than add to it, so that I do not silently drop the baseline.
 6. As a repo maintainer, I want the check to fail if my config uses `select` or `per-file-ignores` instead of the `extend-` forms, so that the base cannot be dropped by accident.
 7. As a repo maintainer, I want to pin py-standard by git tag in CI, so that a change to py-standard cannot silently change my CI.
-8. As a CI author, I want to run the check with one `uvx` command against a tag, so that I do not install or publish anything.
+8. As a CI author, I want to run the check with `uv run` against a tag-pinned dev dependency, so that the version is pinned once and nothing is published.
 9. As a CI author, I want the check to work against a public py-standard repo without credentials, so that CI needs no secret.
 10. As a CI author, I want a documented path if the repo is private, so that credentials are explicit rather than discovered through failures.
 11. As a CI author, I want the check to exit non-zero with one message per failure, so that I can see what to fix without reading code.
@@ -117,7 +117,7 @@ Derived from the verifications:
 - (v0.2.0) The base file lists the codes and the complexity cap. Consumers copy the codes into `extend-select`, and may add more there, `ignore` specific rules and `per-file-ignores`. The v0.1 ban on `select` and `per-file-ignores` is gone.
 - (v0.3.0) A config that sets `extend` inherits and need not list the base; the check does not follow it. Without `extend`, `extend-select` must list every base code. Ruff's defaults (E4, E7, E9, F and roughly 400 curated rules in 0.17.6, not only those four) apply to everything else.
 - ty settings are canonical data in py-standard (the same data the README prints). The check compares the consumer's `[tool.ty]` table with it. Keys outside the canonical data are the consumer's own and are not flagged.
-- The check is a console script in a buildable Python project, run with `uvx --from git+https://github.com/<owner>/py-standard@<tag>`. The script carries the base for its own tag as package data, so the comparison needs no network call beyond the install.
+- The check is a console script in a buildable Python project, run with `uv run` from a dev dependency pinned to a tag (`uv add --dev "py-standard @ git+https://github.com/<owner>/py-standard@<tag>"`). The script carries the base for its own tag as package data, so the comparison needs no network call beyond the install.
 - Two modes. CI mode checks the Ruff rules (`ruff_rules`), ty settings and pins; it needs no `.venv`. Local mode also compares the `.venv` with `uv.lock`, including missing tools.
 - The check reports every failure in one run, one message each, and exits non-zero if any exist.
 - py-standard has no runtime dependencies beyond the standard library (including its TOML reader). The default checks do not run Ruff or ty. Only the ratchet mode invokes the consumer's own pinned Ruff and ty, and git.
