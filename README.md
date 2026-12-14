@@ -18,6 +18,7 @@ Contributions are not accepted.
   inherit config, so the check compares the consumer's table with these.
 - `src/py_standard/checks/`: one module per failure family; `py-standard-check`
   runs them all.
+- `docs/rollout.md`: how to release a toolchain bump and roll it out to consumers.
 - `README.md`: install, use and adoption guidance.
 
 ## Install

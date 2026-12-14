@@ -17,4 +17,6 @@ Dependabot's grouped uv PR in nba_sheet (relomy/nba_sheet#235) bumped ruff and t
 4. `uv lock`.
 5. `CHANGELOG.md`.
 
+Release and consumer rollout steps: [docs/rollout.md](../rollout.md).
+
 Fixtures and `docs/spec.md` read the pins from `toolchain.toml`. `tests/test_dev_group_pins.py` and `tests/test_readme.py` fail if items 1 to 3 disagree.
