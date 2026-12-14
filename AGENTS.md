@@ -6,7 +6,7 @@ Read `README.md` for usage and `docs/spec.md` for the design.
 
 ## Commits and PR titles
 
-Use Conventional Commits with a required scope: `type(scope): lowercase summary`, for example `fix(ruff-rules): skip gitignored paths when scanning for Ruff configs`. Types: feat, fix, test, docs, refactor, chore, ci, build, perf. The repo squash-merges, so the PR title becomes the commit subject; CI checks it with `scripts/check-commit-subject.sh`. Enable the local `commit-msg` hook once per clone with `git config core.hooksPath .githooks`.
+Use Conventional Commits with an optional scope: `type(scope)?: lowercase summary`, for example `fix(ruff-rules): skip gitignored paths when scanning for Ruff configs`. Types: feat, fix, perf, refactor, test, docs, build, ci, chore. The repo squash-merges, so the PR title becomes the commit subject; CI checks it with `py-standard-commit-subject`. Enable the local `commit-msg` hook once per clone with `git config core.hooksPath .githooks`.
 
 ## Agent skills
 

@@ -184,6 +184,31 @@ CI pass.
 uvx --from git+https://github.com/relomy/py-standard@v0.3.2 py-standard-check --local
 ```
 
+## Commit subjects
+
+`py-standard-commit-subject` enforces one rule for commits and PR titles:
+`type(scope)?: lowercase summary`, no trailing period, optional ` (#N)` suffixes,
+scope optional. Types: feat, fix, perf, refactor, test, docs, build, ci, chore.
+`Merge`/`Revert` subjects and `fixup!`/`squash!`/`amend!` prefixes pass. It takes
+a subject, or `--file PATH` for a commit message file.
+
+Wire a consumer with a one-line `.githooks/commit-msg` (executable), then
+`git config core.hooksPath .githooks`:
+
+```sh
+#!/bin/sh
+exec uvx --from git+https://github.com/relomy/py-standard@v0.4.0 py-standard-commit-subject --file "$1"
+```
+
+Optional CI step for PR titles (squash-merge repos):
+
+```yaml
+- uses: astral-sh/setup-uv@v6
+- run: uvx --from git+https://github.com/relomy/py-standard@v0.4.0 py-standard-commit-subject "$PR_TITLE"
+  env:
+    PR_TITLE: ${{ github.event.pull_request.title }}
+```
+
 ## Adoption guidance
 
 - Fix straightforward violations. Grandfather only larger backlogs.
@@ -233,9 +258,9 @@ in `src/py_standard/data/toolchain.toml`, the `dev` group in `pyproject.toml`, t
 matching block under `sync:toolchain` in this README, and run `uv lock`. The `tests/test_dev_group_pins.py` and
 `tests/test_readme.py` tests fail if any of these disagree.
 
-Commit subjects and PR titles follow `type(scope): lowercase summary`
-(`scripts/check-commit-subject.sh`, run by CI on PR titles). Enable the local
-`commit-msg` hook once per clone:
+Commit subjects and PR titles follow `type(scope): lowercase summary` (scope
+optional), checked by `py-standard-commit-subject` (see "Commit subjects" above).
+Enable this repo's `commit-msg` hook once per clone:
 
 ```sh
 git config core.hooksPath .githooks
