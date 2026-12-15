@@ -1,6 +1,6 @@
 [project]
 name = "py-standard"
-version = "0.3.2"
+version = "0.4.0"
 description = "Shared Python lint baseline and the check that keeps consumers on it."
 readme = "README.md"
 requires-python = ">=3.13"
@@ -8,6 +8,7 @@ dependencies = []
 
 [project.scripts]
 py-standard-check = "py_standard.cli:main"
+py-standard-commit-subject = "py_standard.commit_subject:main"
 
 [build-system]
 requires = ["uv_build>=0.13,<0.14"]

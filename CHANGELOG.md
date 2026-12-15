@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.4.0
+
+- **Added** the `py-standard-commit-subject` command: one commit-subject rule for
+  commits and PR titles, `type(scope)?: lowercase summary` with the scope optional.
+  Types: feat, fix, perf, refactor, test, docs, build, ci, chore. `Merge`/`Revert`
+  subjects and `fixup!`/`squash!`/`amend!` prefixes pass. Takes a subject or
+  `--file` (the `commit-msg` hook argument). README shows the consumer wiring.
+- **Changed** this repo's hook and CI PR-title job to use it; `scripts/check-commit-subject.sh`
+  is removed. The scope is no longer required.
+
 ## v0.3.2
 
 - **Fixed** the `ruff_rules` check scanning gitignored paths. It now skips what git
