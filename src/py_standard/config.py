@@ -11,6 +11,7 @@ from importlib import resources
 from pathlib import Path
 
 RUFF_TOML_NAMES = frozenset({"ruff.toml", ".ruff.toml"})
+SKIPPED_DIRS = frozenset({".git", ".venv", "venv", "node_modules", "__pycache__"})
 
 
 def ruff_base() -> dict:

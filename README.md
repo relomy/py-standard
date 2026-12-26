@@ -138,6 +138,39 @@ Keys that must be absent: <!-- sync:ty-unset -->`src.include`<!-- /sync:ty-unset
 is ty's default and equals the canonical `[]`; only a different value is drift.
 Other keys are the consumer's own and are not flagged.
 
+The settings alone do not show what ty runs on, so the check also reads the
+commands. It reads tracked shell scripts (`.sh`, `.bash`, `.zsh`, or a shell
+shebang), git hooks (also those without a shebang in `.githooks/` or `.husky/`)
+and GitHub workflow and composite action files. Outside a git
+work tree it reads every file of those kinds. It fails:
+
+- on a `ty check` command with a path argument, naming the file and line. Drop the
+  path. This includes `ty check .`, which means the current directory and so
+  narrows the check wherever a script or step runs from a subfolder; a bare
+  `ty check` checks the whole project.
+- when it finds no `ty check` command, since then nothing shows that ty runs.
+
+Options such as `--error-on-warning` or `--python-version 3.13` are accepted.
+Comments, Markdown, workflow `name:` lines and `echo`/`printf` arguments do not
+count.
+
+**Limit:** the check reads text, one line at a time (backslash continuations are
+joined). It does not see:
+
+- a path hidden in a variable (`ty check $DIRS`);
+- a command built by another program: a Makefile, justfile, pre-commit config or
+  Python script;
+- a command inside quotes, such as `bash -c "ty check src"` or
+  `out="$(ty check src)"`;
+- a path on a later line of a folded (`run: >`) or multi-line YAML value;
+- other ways to narrow a run: `cd`, `working-directory:`, `--project` or
+  `--exclude`;
+- whether a command it found is ever run.
+
+A repo whose only `ty check` is in one of the first three places fails as having
+no command. Here-document bodies and multi-line strings are read like commands, so
+a `ty check src` written in one fails; the message names the line.
+
 ## Ruff base
 
 Ruff's default rules plus exactly these rule families, in full. Broader rules
@@ -203,7 +236,8 @@ local mechanism.
 
 ## CI mode and local mode
 
-CI mode (the default) checks the Ruff rules, ty settings and tool pins. It needs no `.venv`.
+CI mode (the default) checks the Ruff rules, ty settings, `ty check` commands and
+tool pins. It needs no `.venv`.
 
 Local mode (`--local`) adds a comparison of `.venv` with `uv.lock` for ruff, ty
 and xenon. It reports a missing `.venv`, a tool that is not installed, and a
@@ -282,7 +316,8 @@ checks, so requiring it blocks them until the repo uses another token.
 
 - A grandfathered file can worsen unnoticed. An exemption list is not a
   guarantee that the exempted file stays as it was.
-- The check does not run Ruff, ty or xenon. It checks config and pins.
+- The check does not run Ruff, ty or xenon. It checks config, pins and the text of
+  `ty check` commands.
 - Python files outside a consumer's configured scope are not covered.
 
 ## Not yet
