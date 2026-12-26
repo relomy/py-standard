@@ -113,10 +113,11 @@ xenon 0.9.3), so leave those pins alone. All paths below are in the consumer rep
 7. **Check live installs.** Find how the repo is installed where it runs (cron,
    deploy or sync scripts, possibly documented in another repo). A plain `uv sync`
    or `uv run` there now fetches py-standard from GitHub if it is in a default
-   group. Confirm that it can (no credentials needed, but git and network are),
-   or that it passes `--no-dev`; otherwise use a non-default group (step 1), or
-   stop and report if the repo has none. A library that other repos install has no live install: confirm instead that the
-   built package's metadata (`Requires-Python`, `Requires-Dist`) is unchanged.
+   group. Confirm that it can (no credentials needed, but git and network are), or
+   that it passes `--no-dev`; otherwise use a non-default group (step 1), or stop
+   and report if the repo has none. A library that other repos install has no live
+   install: confirm instead that the built package's metadata (`Requires-Python`,
+   `Requires-Dist`) is unchanged.
 
 ### Expected findings
 
