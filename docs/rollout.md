@@ -13,8 +13,10 @@ in [ADR 0001](adr/0001-one-exact-toolchain-per-tag.md).
    upgrade will newly flag). Write `None.` or `Not measured.` where that is the
    truth. The text must stand alone: it is copied into consumer upgrade issues.
    Keep the three headings exactly as written; a script parses them.
-2. Run the checks listed under Develop in `README.md`. Do not start the rollout
-   until CI is green.
+2. Run the checks listed under Develop in `README.md`. If a consumer command in
+   `README.md` or `### By hand` changed, run it in a scratch project, including one
+   whose `requires-python` allows less than 3.13. Do not start the rollout until
+   CI is green.
 3. Merge the PR once CI is green.
 4. Tag the merge commit with an annotated tag whose message is the tag name:
    `git tag -a vX.Y.Z <merge-sha> -m vX.Y.Z`, then `git push origin vX.Y.Z`.
