@@ -1,2 +1,4 @@
 #!/bin/sh
-exec uv run py-standard-commit-subject --file "$1"
+# Not the consumer's --only-dev: py-standard is this project, not one of its dev
+# dependencies. --no-dev runs this checkout's code; --isolated leaves .venv alone.
+exec uv run --frozen --isolated --no-dev py-standard-commit-subject --file "$1"
