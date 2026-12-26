@@ -59,8 +59,9 @@ xenon 0.9.3), so leave those pins alone. All paths below are in the consumer rep
      no trailing period, and the only types are feat, fix, perf, refactor, test,
      docs, build, ci and chore. A repo that needs other types or a required scope
      should stop and ask its owner before replacing anything.
-6. **Optional, for squash-merge repos: check the PR title in CI.** Add this job to
-   a workflow under `jobs:`:
+6. **If the repo squash-merges, check the PR title in CI too**, because the title
+   becomes the commit subject. If a PR-title check exists, change it to run this
+   command. Otherwise add this job to a workflow under `jobs:`:
 
    ```yaml
    pr-title:
