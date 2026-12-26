@@ -30,15 +30,39 @@ pinned once, in `pyproject.toml` and `uv.lock`:
 uv add --dev "py-standard @ git+https://github.com/relomy/py-standard@v0.4.0"
 ```
 
-Then run the commands with `uv run`: `uv run py-standard-check`. A fresh checkout
-needs `uv sync` first, as ruff and ty already do. To upgrade, change the tag in
-`pyproject.toml` and run `uv lock`. Hooks and CI use `uv run --locked`
-or `--frozen` as described under "Commit subjects".
+Run the check in CI, on a fresh checkout or a synced one:
+
+```sh
+uv run --locked --isolated --only-dev py-standard-check .
+```
+
+`--only-dev` installs the `dev` group without the project, and `--isolated` puts
+it in a temporary environment, so `.venv` is left alone. To upgrade, change the
+tag in `pyproject.toml` and run `uv lock`.
 
 The command takes zero or more consumer directories (default `.`), prints one
 line per failure and exits non-zero on any failure. Add `--local` for the
 local-mode comparison below. From a checkout of this repo, `uv run
 py-standard-check <dir>` checks another directory.
+
+### Where the commands differ
+
+- **`requires-python` allows less than 3.13**, which py-standard needs. Append
+  `; python_version >= '3.13'` inside the quoted requirement above, and add
+  `--python 3.13` to the check, the hook and the title check. Without it uv does
+  not install py-standard, so the command fails, or another copy on `PATH` runs
+  instead and can let a bad subject through. Keep `--isolated` wherever `.venv`
+  exists: `--python 3.13` alone rebuilds it.
+- **A plain `uv sync` is the live install, or the repo guards its default
+  groups.** Add py-standard to an existing non-default group
+  (`uv add --group <name>`) instead of `dev`, and write `--only-group <name>` for
+  `--only-dev`. `--local` then needs `uv sync --group <name>` first.
+
+Where the repo is installed and run (cron, deploy or sync scripts), a plain
+`uv sync` or `uv run` with py-standard in a default group fetches it from GitHub,
+which needs git and network access but no credentials. A library that other
+repos install has no such place: check instead that the built package's metadata
+(`Requires-Python`, `Requires-Dist`) is unchanged.
 
 ## Use
 
@@ -187,7 +211,7 @@ version that differs, each with the fix `uv sync`. A local pass then predicts a
 CI pass.
 
 ```sh
-uv run py-standard-check --local
+uv run --locked --isolated --only-dev py-standard-check --local .
 ```
 
 ## Commit subjects
@@ -198,29 +222,48 @@ scope optional. Types: feat, fix, perf, refactor, test, docs, build, ci, chore.
 `Merge`/`Revert` subjects and `fixup!`/`squash!`/`amend!` prefixes pass. It takes
 a subject, or `--file PATH` for a commit message file.
 
-Install py-standard as shown under "Install", then wire a consumer with a
-one-line `.githooks/commit-msg` (executable) and
-`git config core.hooksPath .githooks`:
+Consumers need both the `commit-msg` hook and the PR-title check. A repo's own
+later, recorded decision against the hook wins; the title check still applies.
+Install py-standard as shown under "Install"; "Where the commands differ" applies
+to both.
+
+For the hook, add an executable `.githooks/commit-msg` and run
+`git config core.hooksPath .githooks` once per clone:
 
 ```sh
 #!/bin/sh
-exec uv run --frozen --group dev py-standard-commit-subject --file "$1"
+exec uv run --frozen --isolated --only-dev py-standard-commit-subject --file "$1"
 ```
 
-The hook uses `--frozen` so a commit never re-resolves or rewrites `uv.lock`; CI
-uses `--locked` so a stale lockfile fails the build. `--group dev` keeps the hook
-working where `default-groups` leaves `dev` out. If py-standard is not installed
-yet, the hook first installs it, which can fetch from GitHub.
+`--frozen` means a commit never re-resolves or rewrites `uv.lock`; CI uses
+`--locked` so a stale lockfile fails the build. The hook works before `uv sync`.
+If uv has not cached the `dev` group yet, the first commit needs network access.
 
-Squash-merge repos also need this CI step, because the PR title becomes the commit
-subject:
+Squash-merge repos also check the PR title, because it becomes the commit
+subject. Give the check its own workflow, so that editing a title does not re-run
+the rest of CI. Use the runners and action versions of the repo's other CI:
 
 ```yaml
-- uses: astral-sh/setup-uv@v6
-- run: uv run --locked --only-dev py-standard-commit-subject "$PR_TITLE"
-  env:
-    PR_TITLE: ${{ github.event.pull_request.title }}
+name: PR title
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+jobs:
+  pr-title:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run --locked --only-dev py-standard-commit-subject "$PR_TITLE"
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
 ```
+
+Keep the job name `pr-title`, with no `if:` or path filter, so it can be a
+required check. PRs that release-please opens with `GITHUB_TOKEN` start no
+checks, so requiring it blocks them until the repo uses another token.
 
 ## Adoption guidance
 
