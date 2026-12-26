@@ -6,7 +6,7 @@ Status: final apart from the open decisions listed below.
 **v0.3.0 builds on v0.2.0 (2026-12-12, owner).** The standard is Ruff's default rules (fixed by the pinned Ruff, 0.17.6; `ruff check --show-settings` lists them) plus the base families in full. `select` replaces Ruff's defaults, so a consumer lists the base in `extend-select` and `select` is banned. The v0.2.0 form (`select = [...]`) narrowed repos that relied on defaults. The `ruff_rules` contract: no `select`; unless the config sets `extend`, `extend-select` contains every base code; `ignore` and `extend-ignore` never name `ALL`, a prefix of a base code, `C901`, or an entry with no digits (a bare family such as `PYI` switches off defaults wholesale); `lint.mccabe.max-complexity` is at most 10. Where the text below says the base goes in `select`, v0.3.0 means `extend-select`. Measured cost across the owner's repos is small (13 findings or fewer each, bar one).
 
 
-**`ty check` commands are checked (issue #20).** CI mode also reads tracked shell scripts, git hooks and workflow `run:` steps, and fails on a `ty check` command with a path argument, or when there is none. See "What the check verifies" in `README.md`.
+**`ty check` commands are checked (issue #20).** CI mode also reads tracked shell scripts, git hooks and workflow files, and fails on a `ty check` command with a path argument, or when there is none. See "What the check verifies" in `README.md`.
 
 **Repo status.** py-standard is local-only for now: a git repo with no remote. Its own tickets are local markdown files in the repo, not issues on a tracker. The remote is added just before the pilot repo needs CI. Public vs private is decided then (see Open decisions).
 

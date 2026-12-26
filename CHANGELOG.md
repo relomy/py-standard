@@ -3,7 +3,7 @@
 ## v0.5.0
 
 - **Added** a check that ty covers the whole repo. `py-standard-check` now reads
-  tracked shell scripts, git hooks and workflow `run:` steps, and fails on a
+  tracked shell scripts, git hooks and workflow files, and fails on a
   `ty check` command with a path argument, or when it finds no `ty check` command.
   README "What the check verifies" describes it and its limits.
 
@@ -15,8 +15,8 @@ switch to a bare `ty check` before upgrading (options such as
 old command skipped.
 
 The repo must also have a `ty check` command in a tracked shell script, git hook
-or workflow `run:` step. A command in a Makefile, justfile, pre-commit config or
-Python script is not seen; add `uv run ty check` to CI.
+or workflow file. A command in a Makefile, justfile, pre-commit config, Python
+script or quoted string is not seen; add `uv run ty check` to CI.
 
 ### Expected findings
 

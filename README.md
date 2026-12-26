@@ -141,7 +141,7 @@ Other keys are the consumer's own and are not flagged.
 The settings alone do not show what ty runs on, so the check also reads the
 commands. It reads tracked shell scripts (`.sh`, `.bash`, `.zsh`, or a shell
 shebang), git hooks (also those without a shebang in `.githooks/` or `.husky/`)
-and the `run:` steps of GitHub workflows and composite actions. Outside a git
+and GitHub workflow and composite action files. Outside a git
 work tree it reads every file of those kinds. It fails:
 
 - on a `ty check` command with a path argument, naming the file and line. Drop the
@@ -151,14 +151,25 @@ work tree it reads every file of those kinds. It fails:
 - when it finds no `ty check` command, since then nothing shows that ty runs.
 
 Options such as `--error-on-warning` or `--python-version 3.13` are accepted.
-Comments, Markdown, here-documents and `echo`/`printf` arguments do not count.
+Comments, Markdown, workflow `name:` lines and `echo`/`printf` arguments do not
+count.
 
-**Limit:** the check reads text. It does not see a path hidden in a variable
-(`ty check $DIRS`), or a command built by another program: a Makefile, justfile,
-pre-commit config, Python script or quoted `bash -c` string (a repo that runs ty
-only that way fails as having no command). It also does not see other ways to
-narrow a run, such as `cd`, `working-directory:`, `--project` or `--exclude`, or
-whether a command it found is ever run.
+**Limit:** the check reads text, one line at a time (backslash continuations are
+joined). It does not see:
+
+- a path hidden in a variable (`ty check $DIRS`);
+- a command built by another program: a Makefile, justfile, pre-commit config or
+  Python script;
+- a command inside quotes, such as `bash -c "ty check src"` or
+  `out="$(ty check src)"`;
+- a path on a later line of a folded (`run: >`) or multi-line YAML value;
+- other ways to narrow a run: `cd`, `working-directory:`, `--project` or
+  `--exclude`;
+- whether a command it found is ever run.
+
+A repo whose only `ty check` is in one of the first three places fails as having
+no command. Here-document bodies and multi-line strings are read like commands, so
+a `ty check src` written in one fails; the message names the line.
 
 ## Ruff base
 

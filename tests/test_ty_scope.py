@@ -87,12 +87,12 @@ def test_no_command_fixture_fails(check):
         'TY check "${EXTRA[@]}"',
         "if ! uv run TY check; then echo failed; fi",
         "(cd . && TY check)",
-        'out="$(uv run TY check 2>&1)"',
+        "out=$(uv run TY check 2>&1)",
         "out=`uv run TY check`",
         "uv run \\\n  TY check \\\n  --error-on-warning",
         "run_step types uv run TY check",
-        "((n <<= 2))\nTY check",
-        'echo "$(( (1 + 2) << 3 ))"\nTY check',
+        "echo ${#files[@]}; TY check",
+        "TY check $(changed_files)",
     ],
 )
 def test_command_without_paths_passes(tmp_path, command):
@@ -113,9 +113,9 @@ def test_command_without_paths_passes(tmp_path, command):
         "TY check 'my dir'",
         "TY check \\\n  src",
         "true && TY check src",
-        "x=$((1 << 8))\nTY check src",
         "TY check src > out.txt",
-        'out="$(TY check src)"',
+        "out=$(TY check src)",
+        "echo $#; TY check src",
         "run_step types uv run TY check src",
     ],
 )
@@ -134,8 +134,6 @@ def test_command_with_a_path_fails(tmp_path, command):
         "echo TY check src\n",
         'echo "run TY check"\n',
         "printf '%s\\n' 'TY check'\n",
-        "cat <<'EOF'\nTY check src\nEOF\n",
-        "cat <<-EOF > notes\n\tTY check\n\tEOF\n",
         "pip install TY check-manifest\n",
         "TY --version\n",
     ],
@@ -146,10 +144,22 @@ def test_text_that_is_not_a_command_does_not_count(tmp_path, text):
     assert "no `ty check` command found" in messages[0]
 
 
-def test_line_numbers_follow_heredocs_quotes_and_continuations(tmp_path):
-    text = "#!/bin/sh\ncat <<EOF\none\nEOF\necho 'two\nthree'\nx=1 \\\n  TY check src\n"
-    (message,) = _script(tmp_path, text)
-    assert message.startswith("check.sh:8:")
+def test_line_number_of_a_continued_command_is_where_it_starts(tmp_path):
+    (message,) = _script(tmp_path, "#!/bin/sh\nuv run \\\n  TY check \\\n  src\n")
+    assert message.startswith("check.sh:2:")
+
+
+@pytest.mark.parametrize(
+    "line",
+    ['bash -c "cd app &&\n  TY check src"', 'echo "don\'t"; x="\n" TY check src'],
+)
+def test_a_line_shlex_cannot_parse_is_still_read(tmp_path, line):
+    (message,) = _script(tmp_path, f"#!/bin/sh\n{line}\n")
+    assert message.startswith("check.sh:3:")
+
+
+def test_unparsable_text_does_not_crash(tmp_path):
+    assert _script(tmp_path, "echo 'open\nTY check\nprintf \"x \\") == []
 
 
 @pytest.mark.parametrize(
@@ -192,8 +202,6 @@ def test_python_hook_is_not_read_as_shell(tmp_path):
         ("      - name: types\n        run: uv run TY check src\n", 6),
         ("      - run: |\n          uv sync\n\n          uv run TY check src\n", 8),
         ("      - run: |-\n          uv run TY check \\\n            src\n", 6),
-        ("      - run: >\n          uv run TY check\n          src\n", 6),
-        ("      - run: uv run TY check\n          src\n", 5),
         ("      - run:\n          uv run TY check src\n", 6),
     ],
 )
@@ -212,6 +220,7 @@ def test_workflow_run_with_a_path_fails(tmp_path, steps, line):
         "      - run: uv run TY check\n        env:\n          A: b\n",
         "      - run: TY check --python-version ${{ matrix.python }}\n",
         "      - name: TY check src\n        run: uv run TY check\n",
+        "      - name: Don't TY check src\n        run: 'uv run TY check'\n",
         "      # - run: TY check src\n      - run: uv run TY check\n",
     ],
 )
