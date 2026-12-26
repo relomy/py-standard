@@ -207,11 +207,13 @@ one-line `.githooks/commit-msg` (executable) and
 exec uv run --frozen --group dev py-standard-commit-subject --file "$1"
 ```
 
-The hook uses `--frozen` so a commit never re-resolves, rewrites `uv.lock` or
-touches the network; CI uses `--locked` so a stale lockfile fails the build.
-`--group dev` keeps the hook working where `default-groups` leaves `dev` out.
+The hook uses `--frozen` so a commit never re-resolves or rewrites `uv.lock`; CI
+uses `--locked` so a stale lockfile fails the build. `--group dev` keeps the hook
+working where `default-groups` leaves `dev` out. If py-standard is not installed
+yet, the hook first installs it, which can fetch from GitHub.
 
-Optional CI step for PR titles (squash-merge repos):
+Squash-merge repos also need this CI step, because the PR title becomes the commit
+subject:
 
 ```yaml
 - uses: astral-sh/setup-uv@v6
