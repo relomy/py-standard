@@ -1,0 +1,18 @@
+version = 1
+revision = 3
+requires-python = ">=3.13"
+
+[[package]]
+name = "ruff"
+version = "@ruff@"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "ty"
+version = "@ty@"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "xenon"
+version = "@xenon@"
+source = { registry = "https://pypi.org/simple" }

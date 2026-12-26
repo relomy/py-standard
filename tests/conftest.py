@@ -6,7 +6,8 @@ is the directory holding the fixture consumers.
 
 Fixture files spell the tool pins as ``@ruff@``, ``@ty@`` and ``@xenon@``. They are
 substituted from ``toolchain.toml`` into a temporary copy of ``tests/fixtures``, so a
-toolchain bump never edits a fixture.
+toolchain bump never edits a fixture. ``@TY@`` in a script or workflow is filled with
+``ty``, so a fixture command that names paths is not read as one of this repo's own.
 """
 
 import re
@@ -33,10 +34,14 @@ def _materialize(source: Path, target: Path) -> None:
     """Copy the fixture tree, replacing ``@tool@`` tokens with the pinned versions."""
     shutil.copytree(source, target)
     for path in target.rglob("*"):
-        if path.suffix in {".toml", ".lock"} and path.is_file():
+        if path.suffix in {".toml", ".lock", ".sh", ".yml"} and path.is_file():
             text = path.read_text()
             path.write_text(
-                re.sub(r"@(\w+)@", lambda m: TOOLCHAIN.get(m[1], m[0]), text)
+                re.sub(
+                    r"@(\w+)@",
+                    lambda m: {**TOOLCHAIN, "TY": "ty"}.get(m[1], m[0]),
+                    text,
+                )
             )
 
 

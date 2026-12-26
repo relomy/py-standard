@@ -138,6 +138,28 @@ Keys that must be absent: <!-- sync:ty-unset -->`src.include`<!-- /sync:ty-unset
 is ty's default and equals the canonical `[]`; only a different value is drift.
 Other keys are the consumer's own and are not flagged.
 
+The settings alone do not show what ty runs on, so the check also reads the
+commands. It reads tracked shell scripts (`.sh`, `.bash`, `.zsh`, or a shell
+shebang), git hooks (also those without a shebang in `.githooks/` or `.husky/`)
+and the `run:` steps of GitHub workflows and composite actions. Outside a git
+work tree it reads every file of those kinds. It fails:
+
+- on a `ty check` command with a path argument, naming the file and line. Drop the
+  path. This includes `ty check .`, which means the current directory and so
+  narrows the check wherever a script or step runs from a subfolder; a bare
+  `ty check` checks the whole project.
+- when it finds no `ty check` command, since then nothing shows that ty runs.
+
+Options such as `--error-on-warning` or `--python-version 3.13` are accepted.
+Comments, Markdown, here-documents and `echo`/`printf` arguments do not count.
+
+**Limit:** the check reads text. It does not see a path hidden in a variable
+(`ty check $DIRS`), or a command built by another program: a Makefile, justfile,
+pre-commit config, Python script or quoted `bash -c` string (a repo that runs ty
+only that way fails as having no command). It also does not see other ways to
+narrow a run, such as `cd`, `working-directory:`, `--project` or `--exclude`, or
+whether a command it found is ever run.
+
 ## Ruff base
 
 Ruff's default rules plus exactly these rule families, in full. Broader rules
@@ -203,7 +225,8 @@ local mechanism.
 
 ## CI mode and local mode
 
-CI mode (the default) checks the Ruff rules, ty settings and tool pins. It needs no `.venv`.
+CI mode (the default) checks the Ruff rules, ty settings, `ty check` commands and
+tool pins. It needs no `.venv`.
 
 Local mode (`--local`) adds a comparison of `.venv` with `uv.lock` for ruff, ty
 and xenon. It reports a missing `.venv`, a tool that is not installed, and a
@@ -282,7 +305,8 @@ checks, so requiring it blocks them until the repo uses another token.
 
 - A grandfathered file can worsen unnoticed. An exemption list is not a
   guarantee that the exempted file stays as it was.
-- The check does not run Ruff, ty or xenon. It checks config and pins.
+- The check does not run Ruff, ty or xenon. It checks config, pins and the text of
+  `ty check` commands.
 - Python files outside a consumer's configured scope are not covered.
 
 ## Not yet

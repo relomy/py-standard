@@ -1,5 +1,29 @@
 # Changelog
 
+## v0.5.0
+
+- **Added** a check that ty covers the whole repo. `py-standard-check` now reads
+  tracked shell scripts, git hooks and workflow `run:` steps, and fails on a
+  `ty check` command with a path argument, or when it finds no `ty check` command.
+  README "What the check verifies" describes it and its limits.
+
+### By hand
+
+A repo that names paths, such as `ty check src scripts` or `ty check .`, must
+switch to a bare `ty check` before upgrading (options such as
+`--error-on-warning` are fine). Run it first: it may report findings in files the
+old command skipped.
+
+The repo must also have a `ty check` command in a tracked shell script, git hook
+or workflow `run:` step. A command in a Makefile, justfile, pre-commit config or
+Python script is not seen; add `uv run ty check` to CI.
+
+### Expected findings
+
+A `ty check` command that names a path, or no `ty check` command found. On
+2026-12-26 the default branches of complexity-ratchet, dfs-common, dk_results,
+nba_sheet and read_datagolf passed this check.
+
 ## v0.4.0
 
 - **Added** the `py-standard-commit-subject` command: one commit-subject rule for

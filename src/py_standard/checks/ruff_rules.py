@@ -10,9 +10,8 @@ import os
 import subprocess
 from pathlib import Path, PurePath
 
-from py_standard.config import RUFF_TOML_NAMES, Consumer, ruff_base
+from py_standard.config import RUFF_TOML_NAMES, SKIPPED_DIRS, Consumer, ruff_base
 
-SKIPPED_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__"}
 # Base codes whose family holds one rule: ignoring that rule switches the family off.
 SOLE_RULES = {"C901": "C90"}
 
