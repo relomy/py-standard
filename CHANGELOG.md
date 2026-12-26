@@ -24,7 +24,11 @@ xenon 0.9.3), so leave those pins alone. All paths below are in the consumer rep
 
    Commit `pyproject.toml` and `uv.lock`. uv records the tag under
    `[tool.uv.sources]` as `rev = "v0.4.0"`. If py-standard is already a dev
-   dependency, change its tag to `v0.4.0` and run `uv lock`.
+   dependency, change its `tag` or `rev` to `v0.4.0` and run `uv lock`.
+
+   If `[tool.uv] default-groups` is set without `"dev"`, leave it as it is: it may
+   be what keeps a live install small. Instead, add `--group dev` to each `uv run`
+   and `uv sync` that needs py-standard. The hook and CI job below already work.
 
    py-standard needs Python 3.13 or later, and `uv add` fails if the repo's
    `requires-python` allows an older version. In that case, append
@@ -34,44 +38,53 @@ xenon 0.9.3), so leave those pins alone. All paths below are in the consumer rep
    otherwise use an older one.
 2. **Replace each `uvx` call** of py-standard (CI, hooks, scripts, docs) with
    `uv run`, for example `uv run --locked py-standard-check` in CI. CI needs
-   `uv sync --locked` first. `rg --hidden -g '!.git' 'py-standard'` finds the
+   `uv sync --locked` first. `rg --hidden -g '!.git' 'py-standard' .` finds the
    references.
 3. **Add the hook file** `.githooks/commit-msg`:
 
    ```sh
    #!/bin/sh
-   exec uv run --frozen py-standard-commit-subject --file "$1"
+   exec uv run --frozen --group dev py-standard-commit-subject --file "$1"
    ```
 
    Make it executable (`chmod +x .githooks/commit-msg`) and commit it.
 4. **Enable it**, once per clone: `git config core.hooksPath .githooks`. Say so in
-   the repo's README or agent instructions. Run `uv sync` in a fresh checkout.
-   With `core.hooksPath` set, Git no longer runs hooks in `.git/hooks`.
-5. **If the repo already has its own commit-subject script or hook**, keep one rule:
-   - Where the script is called (hook, CI), call `py-standard-commit-subject`
+   the repo's README or agent instructions, and to run `uv sync` in a fresh
+   checkout. With `core.hooksPath` set, Git no longer runs hooks in `.git/hooks`.
+   The setting is shared by every worktree of the clone, and a worktree without
+   `.githooks/` then runs no hook. So do not set it while doing the upgrade; test
+   with `git -c core.hooksPath=.githooks commit`.
+5. **If the repo already has a commit-subject rule** (script, hook or docs), keep
+   one rule:
+   - Where a script is called (hook, CI), call `py-standard-commit-subject`
      instead, then delete the script and update references to it.
    - Where the repo already has a hooks directory or a hook manager (such as
-     pre-commit), do not point `core.hooksPath` elsewhere. Add the
-     `uv run --frozen` command as its `commit-msg` hook, so the other hooks keep
-     running. Skip steps 3 and 4 as far as that setup already covers them.
+     pre-commit), do not point `core.hooksPath` elsewhere. Add step 3's
+     `uv run` command as its `commit-msg` hook, so the other hooks keep running.
+     Skip steps 3 and 4 as far as that setup already covers them.
+   - Update any commit rule written in the docs (contributing, workflow or agent
+     files).
    - Compare the rules first. This one is not configurable: the scope is optional,
      the summary starts with a lowercase letter, digit or one of `` ` . / _ - ``,
      no trailing period, and the only types are feat, fix, perf, refactor, test,
-     docs, build, ci and chore. A repo that needs other types or a required scope
-     should stop and ask its owner before replacing anything.
+     docs, build, ci and chore. All repos use this rule, so a required scope
+     becomes optional without asking. A repo that needs other types should stop
+     and ask its owner before replacing anything.
 6. **If the repo squash-merges, check the PR title in CI too**, because the title
    becomes the commit subject. If a PR-title check exists, change it to run this
-   command. Otherwise add this job to a workflow under `jobs:`:
+   command. Otherwise add this job to a workflow under `jobs:`, with the action
+   versions the repo already uses:
 
    ```yaml
    pr-title:
      if: github.event_name == 'pull_request'
      runs-on: ubuntu-latest
+     permissions:
+       contents: read
      steps:
        - uses: actions/checkout@v4
        - uses: astral-sh/setup-uv@v6
-       - run: uv sync --locked
-       - run: uv run --locked py-standard-commit-subject "$PR_TITLE"
+       - run: uv run --locked --only-dev py-standard-commit-subject "$PR_TITLE"
          env:
            PR_TITLE: ${{ github.event.pull_request.title }}
    ```
@@ -80,8 +93,19 @@ xenon 0.9.3), so leave those pins alone. All paths below are in the consumer rep
    `types: [opened, edited, synchronize, reopened]`. Other jobs in that workflow
    also run on title and description edits.
 
-See [Commit subjects](https://github.com/relomy/py-standard/blob/v0.4.0/README.md#commit-subjects)
-in the v0.4.0 README.
+   - `gh api 'repos/{owner}/{repo}' --jq .squash_merge_commit_title` should print
+     `PR_TITLE`. Otherwise a one-commit PR can merge under its commit subject, so
+     ask the owner.
+   - The job does not block merges by itself. Once it passes, report that
+     `pr-title` is ready to be made a required check; do not change repo settings.
+   - If Dependabot opens PRs here, its titles can fail. Give each `updates` entry
+     `commit-message: {prefix: "build", include: "scope"}`, and check that the next
+     title says `bump`, not `Bump`.
+7. **Check live installs.** Find how the repo is installed where it runs (cron,
+   deploy or sync scripts, possibly documented in another repo). A plain `uv sync`
+   or `uv run` there now fetches py-standard from GitHub, unless `default-groups`
+   leaves `dev` out. Confirm that it can (no credentials needed, but git and network
+   are), or that it passes `--no-dev`; if neither, stop and report.
 
 ### Expected findings
 

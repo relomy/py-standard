@@ -29,14 +29,15 @@ Do this per repo, one repo at a time.
 1. Clone the repo fresh. Read its `AGENTS.md` / `CLAUDE.md` and the docs they
    point to. Those outrank this page; if they conflict, stop and report.
 2. Find every reference to the old tag:
-   `rg -n --hidden -g '!.git' -g '!uv.lock' 'py-standard.*vOLD'`. Check CI, hooks,
+   `rg -n --hidden -g '!.git' -g '!uv.lock' 'py-standard.*vOLD' .`. Check CI, hooks,
    scripts and docs, not only `pyproject.toml`. Bump every hit to `vNEW`.
 3. Set the ruff and ty pins in the dependency groups to the new versions. Set
    xenon too if it changed.
 4. Do the "By hand" steps of every `CHANGELOG.md` entry after `vOLD`, up to and
    including `vNEW`, in the upgrade PR.
-5. Run `uv lock`. `git diff uv.lock` must touch only py-standard and the tools that
-   changed.
+5. Run `uv lock`. `git diff uv.lock` must touch only py-standard, the tools that
+   changed and, if this upgrade adds py-standard or the `dev` group, the entries
+   for that.
 6. Run the repo's own completion checks, including `ruff format --check`.
 7. If the new ruff or ty flags code:
    - Findings that predate the bump: fix them first in a separate PR and merge
@@ -54,7 +55,7 @@ by scanning every unarchived repo.
 
 Without the script, do the same by hand:
 `gh repo list relomy --no-archived --limit 200 --json name --jq '.[].name'`, then
-shallow-clone each and run `rg -n --hidden -g '!.git' 'py-standard'`. Do not rely on
+shallow-clone each and run `rg -n --hidden -g '!.git' 'py-standard' .`. Do not rely on
 `gh search code`; it has missed a consumer before.
 
 ## 4. Dependabot
