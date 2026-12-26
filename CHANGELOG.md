@@ -10,6 +10,85 @@
 - **Changed** this repo's hook and CI PR-title job to use it; `scripts/check-commit-subject.sh`
   is removed. The scope is no longer required.
 
+### By hand
+
+The pinned toolchain is the same as in v0.3.1 and v0.3.2 (ruff 0.17.7, ty 1.4.0,
+xenon 0.9.3), so leave those pins alone. All paths below are in the consumer repo.
+
+1. **Add py-standard as a dev dependency**, also if the repo only runs it through
+   `uvx` today:
+
+   ```sh
+   uv add --dev "py-standard @ git+https://github.com/relomy/py-standard@v0.4.0"
+   ```
+
+   Commit `pyproject.toml` and `uv.lock`. uv records the tag under
+   `[tool.uv.sources]` as `rev = "v0.4.0"`. If py-standard is already a dev
+   dependency, change its tag to `v0.4.0` and run `uv lock`.
+
+   py-standard needs Python 3.13 or later, and `uv add` fails if the repo's
+   `requires-python` allows an older version. In that case, append
+   `; python_version >= '3.13'` inside the quoted requirement. `requires-python`
+   then stays as it is, but `uv run` finds the commands only on Python 3.13 or
+   later, so add `--python 3.13` to each `uv run` and `uv sync` below that would
+   otherwise use an older one.
+2. **Replace each `uvx` call** of py-standard (CI, hooks, scripts, docs) with
+   `uv run`, for example `uv run --locked py-standard-check` in CI. CI needs
+   `uv sync --locked` first. `rg --hidden -g '!.git' 'py-standard'` finds the
+   references.
+3. **Add the hook file** `.githooks/commit-msg`:
+
+   ```sh
+   #!/bin/sh
+   exec uv run --frozen py-standard-commit-subject --file "$1"
+   ```
+
+   Make it executable (`chmod +x .githooks/commit-msg`) and commit it.
+4. **Enable it**, once per clone: `git config core.hooksPath .githooks`. Say so in
+   the repo's README or agent instructions. Run `uv sync` in a fresh checkout.
+   With `core.hooksPath` set, Git no longer runs hooks in `.git/hooks`.
+5. **If the repo already has its own commit-subject script or hook**, keep one rule:
+   - Where the script is called (hook, CI), call `py-standard-commit-subject`
+     instead, then delete the script and update references to it.
+   - Where the repo already has a hooks directory or a hook manager (such as
+     pre-commit), do not point `core.hooksPath` elsewhere. Add the
+     `uv run --frozen` command as its `commit-msg` hook, so the other hooks keep
+     running. Skip steps 3 and 4 as far as that setup already covers them.
+   - Compare the rules first. This one is not configurable: the scope is optional,
+     the summary starts with a lowercase letter, digit or one of `` ` . / _ - ``,
+     no trailing period, and the only types are feat, fix, perf, refactor, test,
+     docs, build, ci and chore. A repo that needs other types or a required scope
+     should stop and ask its owner before replacing anything.
+6. **If the repo squash-merges, check the PR title in CI too**, because the title
+   becomes the commit subject. If a PR-title check exists, change it to run this
+   command. Otherwise add this job to a workflow under `jobs:`:
+
+   ```yaml
+   pr-title:
+     if: github.event_name == 'pull_request'
+     runs-on: ubuntu-latest
+     steps:
+       - uses: actions/checkout@v4
+       - uses: astral-sh/setup-uv@v6
+       - run: uv sync --locked
+       - run: uv run --locked py-standard-commit-subject "$PR_TITLE"
+         env:
+           PR_TITLE: ${{ github.event.pull_request.title }}
+   ```
+
+   So that editing a title re-runs it, the workflow's `pull_request` trigger needs
+   `types: [opened, edited, synchronize, reopened]`. Other jobs in that workflow
+   also run on title and description edits.
+
+See [Commit subjects](https://github.com/relomy/py-standard/blob/v0.4.0/README.md#commit-subjects)
+in the v0.4.0 README.
+
+### Expected findings
+
+None from `py-standard-check`, ruff or ty: the checks and the pinned toolchain are
+the same as in v0.3.2. Once the hook or the PR-title job is on, it rejects subjects
+that do not match the rule; existing history is not checked.
+
 ## v0.3.2
 
 - **Fixed** the `ruff_rules` check scanning gitignored paths. It now skips what git
@@ -17,6 +96,15 @@
   with `respect-gitignore`, so untracked agent worktrees under a gitignored
   `.claude/` no longer fail a consumer. Outside a git work tree, or without git,
   nothing is skipped.
+
+### By hand
+
+None. Only the py-standard tag changes. The pinned toolchain is the same as in
+v0.3.1 (ruff 0.17.7, ty 1.4.0, xenon 0.9.3).
+
+### Expected findings
+
+None. The check scans less than before, and the pinned toolchain is unchanged.
 
 ## v0.3.1
 
